@@ -3,7 +3,7 @@ import type { OrganId } from './organs'
 /** Where each organ sits in the body (metres, feet at y = 0) and how much room it needs on screen. */
 export const LAYOUT: Record<OrganId, { center: [number, number, number]; radius: number }> = {
   brain: { center: [0, 1.743, 0], radius: 0.09 },
-  heart: { center: [0.019, 1.389, 0.038], radius: 0.07 },
+  heart: { center: [0.019, 1.389, 0.038], radius: 0.09 },
   lungs: { center: [0.003, 1.415, 0.003], radius: 0.16 },
   liver: { center: [-0.038, 1.28, 0.011], radius: 0.11 },
   stomach: { center: [0.045, 1.285, 0.04], radius: 0.08 },
