@@ -120,7 +120,7 @@ export function TraceChart({ protocol, series }: { protocol: Protocol; series: S
           </>
         ) : (
           <>
-            {spec.label}, {spec.unit}. Lines mark each step of the protocol.
+            {spec.label}, {spec.unit}. Lines mark each step of the lab.
           </>
         )}
       </figcaption>

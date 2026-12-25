@@ -28,8 +28,8 @@ export function ProfileDialog({ ref }: { ref: Ref<HTMLDialogElement> }) {
           apply()
         }}
       >
-        <h2 id="profile-title">Body settings</h2>
-        <p>The model scales heart rate limits, lung capacity, blood volume and alcohol handling to the body you describe.</p>
+        <h2 id="profile-title">Patient</h2>
+        <p>The model scales heart rate limits, lung capacity, blood volume and alcohol handling to the patient you describe.</p>
         <div className="dialog__grid">
           <label>
             Age

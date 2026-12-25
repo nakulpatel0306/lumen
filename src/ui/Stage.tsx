@@ -11,8 +11,8 @@ function Caption() {
   if (!protocolId || !keyframe || mode === 'quiz') return null
   return (
     <div className="caption panel" key={finished ? 'done' : keyframe.t} role="status">
-      <h3>{finished ? 'Protocol complete' : keyframe.title}</h3>
-      <p>{finished ? 'Read the verdict on the right, or drag the chart to look back over the run.' : keyframe.body}</p>
+      <h3>{finished ? 'Lab complete' : keyframe.title}</h3>
+      <p>{finished ? 'The key points are in the panel on the right.' : keyframe.body}</p>
     </div>
   )
 }

@@ -4,13 +4,14 @@ import { ProfileDialog } from './ProfileDialog'
 
 const MODES: { id: Mode; label: string }[] = [
   { id: 'explore', label: 'Explore' },
-  { id: 'protocols', label: 'Trends' },
+  { id: 'protocols', label: 'Labs' },
   { id: 'quiz', label: 'Quiz' },
 ]
 
 export function Header() {
   const mode = useUi((s) => s.mode)
   const view = useUi((s) => s.view)
+  const tab = useUi((s) => s.tab)
   const dialog = useRef<HTMLDialogElement>(null)
 
   return (
@@ -18,7 +19,7 @@ export function Header() {
       <div className="brand">
         <span className="brand__mark" aria-hidden="true" />
         <span className="brand__name">Lumen</span>
-        <span className="brand__tag">The body, running live</span>
+        <span className="brand__tag">Interactive physiology</span>
       </div>
       <nav className="modes" aria-label="Mode">
         {MODES.map((m) => (
@@ -46,7 +47,14 @@ export function Header() {
           </button>
         </div>
         <button className="button" onClick={() => dialog.current?.showModal()}>
-          Body settings
+          Patient
+        </button>
+        <button
+          className="button"
+          aria-pressed={tab === 'tutor'}
+          onClick={() => useUi.getState().setTab(tab === 'tutor' ? 'details' : 'tutor')}
+        >
+          Tutor
         </button>
       </div>
       <ProfileDialog ref={dialog} />

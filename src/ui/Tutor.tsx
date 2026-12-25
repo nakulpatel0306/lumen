@@ -137,7 +137,7 @@ export function Tutor() {
       <div className="tutor__log" ref={log} aria-live="polite">
         {turns.length === 0 && streaming === null && (
           <div className="tutor__empty">
-            <p>Ask why something is happening. The tutor sees the organ you’ve picked, the protocol step and every vital sign.</p>
+            <p>Ask why something is happening. The tutor sees the organ you’ve picked, the lab step and every vital sign.</p>
             <div className="prompts">
               {['Why is my heart rate changing?', 'Where is my blood going right now?', 'What would happen if I stood up quickly?'].map((q) => (
                 <button key={q} onClick={() => void send(q)}>

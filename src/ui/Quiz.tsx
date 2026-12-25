@@ -29,7 +29,7 @@ export function Quiz() {
             {score} of {round.length}
           </h2>
           <p>
-            {pct === 1 ? 'A perfect round.' : pct >= 0.7 ? 'Solid anatomy.' : 'Run a few trends and try again.'} Your best is {best}.
+            {pct === 1 ? 'A perfect round.' : pct >= 0.7 ? 'Solid anatomy.' : 'Run a few labs and try again.'} Your best is {best}.
           </p>
         </header>
         <button className="button button--primary" onClick={start}>

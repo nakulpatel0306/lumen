@@ -7,7 +7,7 @@ import { Header } from './ui/Header'
 import { Monitor } from './ui/Monitor'
 import { Protocols } from './ui/Protocols'
 import { Quiz } from './ui/Quiz'
-import { Sandbox } from './ui/Sandbox'
+import { Explore } from './ui/Sandbox'
 import { StageOverlays } from './ui/Stage'
 import { Tutor } from './ui/Tutor'
 import { useRuntimeLoop } from './useRuntimeLoop'
@@ -28,12 +28,20 @@ export default function App() {
   const tab = useUi((s) => s.tab)
   const setTab = useUi((s) => s.setTab)
   const ask = useUi((s) => s.ask)
+  const selected = useUi((s) => s.selected)
+  const protocolId = useUi((s) => s.protocolId)
+  // The right panel stays out of the way until there's something to read in it.
+  const sideOpen = selected !== null || tab === 'tutor' || (mode === 'protocols' && protocolId !== null)
+  const closeSide = () => {
+    useUi.getState().select(null)
+    setTab('details')
+  }
 
   return (
     <div className="app">
       <Header />
       <aside className="rail panel" aria-label="Controls">
-        {mode === 'explore' && <Sandbox />}
+        {mode === 'explore' && <Explore />}
         {mode === 'protocols' && <Protocols />}
         {mode === 'quiz' && <Quiz />}
       </aside>
@@ -42,7 +50,7 @@ export default function App() {
         <StageOverlays />
         <p className="stage__hint">Drag to rotate. Scroll to zoom. Click an organ.</p>
       </main>
-      <aside className="side panel" aria-label="Details and tutor">
+      <aside className="side panel" aria-label="Details and tutor" hidden={!sideOpen}>
         <div className="side__tabs" role="tablist">
           <button role="tab" id="tab-details" aria-selected={tab === 'details'} aria-controls="panel-details" onClick={() => setTab('details')}>
             Details
@@ -50,6 +58,11 @@ export default function App() {
           <button role="tab" id="tab-tutor" aria-selected={tab === 'tutor'} aria-controls="panel-tutor" onClick={() => setTab('tutor')}>
             Tutor
           </button>
+          {(selected || tab === 'tutor') && (
+            <button className="side__close" aria-label="Close panel" onClick={closeSide}>
+              ×
+            </button>
+          )}
         </div>
         <div className="side__panel" id="panel-details" role="tabpanel" aria-labelledby="tab-details" hidden={tab !== 'details'}>
           <DetailPanel onAsk={ask} />

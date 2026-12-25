@@ -168,6 +168,8 @@
 
 .rail {
   left: var(--gap);
+  bottom: auto;
+  max-height: calc(100vh - var(--top-h) - var(--monitor-h) - var(--gap) * 3);
   width: var(--rail-w);
   overflow-y: auto;
   scrollbar-width: thin;
@@ -199,6 +201,24 @@
   letter-spacing: 0.03em;
   border-bottom: 1px solid transparent;
   margin-bottom: -1px;
+}
+
+.side__close {
+  margin-left: auto;
+  border: 0;
+  background: none;
+  padding: 4px 10px 8px;
+  color: var(--text-3);
+  font-size: 1.4rem;
+  line-height: 1;
+}
+
+.side__close:hover {
+  color: var(--text);
+}
+
+.side[hidden] {
+  display: none;
 }
 
 .side__tabs button:hover {

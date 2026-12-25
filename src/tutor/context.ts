@@ -21,7 +21,7 @@ export function simulationContext(selected: OrganId | null, protocolId: string |
   const protocol = protocolId ? protocolById(protocolId) : undefined
   const step = runtime.keyframe
   if (protocol) {
-    lines.push(`Protocol: ${protocol.name}, ${f(runtime.state.t / 60, 1)} of ${f(protocol.duration / 60)} simulated minutes.`)
+    lines.push(`Lab: ${protocol.name}, ${f(runtime.state.t / 60, 1)} of ${f(protocol.duration / 60)} simulated minutes.`)
     if (step) lines.push(`Current step: "${step.title}": ${step.body}`)
   }
   if (selected) lines.push(`Selected organ: ${ORGAN_BY_ID[selected].name}.`)

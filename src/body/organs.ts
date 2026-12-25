@@ -50,7 +50,7 @@ export const ORGANS: Organ[] = [
   {
     id: 'brain',
     name: 'Brain',
-    role: 'Control centre',
+    role: 'Neural control',
     about:
       'About 2% of body weight but roughly 15% of the heart’s output at rest. It holds that flow nearly constant whatever you do, except when CO₂ drops, which narrows its arteries.',
     facts: [
@@ -69,7 +69,7 @@ export const ORGANS: Organ[] = [
   {
     id: 'heart',
     name: 'Heart',
-    role: 'Pump',
+    role: 'Cardiac pump',
     about:
       'Two pumps in one: the right side sends blood through the lungs, the left side out to the body. Output is heart rate times stroke volume, and both rise with demand.',
     facts: [
@@ -110,7 +110,7 @@ export const ORGANS: Organ[] = [
   {
     id: 'liver',
     name: 'Liver',
-    role: 'Chemical plant',
+    role: 'Metabolism',
     about:
       'The largest internal organ. It stores sugar, makes proteins and bile, and breaks down drugs, caffeine and alcohol. Most of its blood arrives from the gut through the portal vein.',
     facts: [
@@ -129,7 +129,7 @@ export const ORGANS: Organ[] = [
   {
     id: 'stomach',
     name: 'Stomach',
-    role: 'Mixer and gate',
+    role: 'Digestion',
     about:
       'A muscular bag that churns food with acid and releases it slowly into the small intestine. Alcohol and caffeine are absorbed mostly after they leave it, which is why food slows them down.',
     facts: [
@@ -164,7 +164,7 @@ export const ORGANS: Organ[] = [
   {
     id: 'kidneys',
     name: 'Kidneys',
-    role: 'Filter',
+    role: 'Filtration',
     about:
       'Two fist-sized filters that get about a fifth of the heart’s output at rest. They filter the whole plasma volume dozens of times a day and keep salt, water and acid in balance.',
     facts: [
@@ -200,7 +200,7 @@ export const ORGANS: Organ[] = [
   {
     id: 'pancreas',
     name: 'Pancreas',
-    role: 'Sugar control',
+    role: 'Glucose control',
     about:
       'Makes digestive enzymes and the hormones insulin and glucagon. During exercise insulin falls and glucagon rises so the liver releases sugar for working muscles.',
     facts: [
@@ -218,7 +218,7 @@ export const ORGANS: Organ[] = [
   {
     id: 'bladder',
     name: 'Bladder',
-    role: 'Storage',
+    role: 'Urine storage',
     about:
       'A stretchy muscular bag that fills from the kidneys through the ureters. Stretch receptors start signalling around 150–250 mL; the model empties it at 450 mL.',
     facts: [
@@ -235,7 +235,7 @@ export const ORGANS: Organ[] = [
   {
     id: 'skin',
     name: 'Skin',
-    role: 'Radiator',
+    role: 'Thermoregulation',
     about:
       'The largest organ, and the body’s main thermostat. Its blood vessels open to dump heat and clamp shut to save it; sweat cools you as it evaporates.',
     facts: [

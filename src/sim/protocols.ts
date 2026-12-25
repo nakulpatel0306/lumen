@@ -40,11 +40,19 @@ export interface Keyframe {
   focus?: OrganId
 }
 
+export type LabSystem = 'Exercise' | 'Thermoregulation' | 'Respiratory' | 'Pharmacology'
+
+export const LAB_SYSTEMS: LabSystem[] = ['Exercise', 'Thermoregulation', 'Respiratory', 'Pharmacology']
+
 export interface Protocol {
   id: string
   name: string
-  tag: string
+  system: LabSystem
   blurb: string
+  /** What a learner should be able to explain after the run. */
+  objectives: string[]
+  /** Shown once the run finishes. */
+  takeaways: string[]
   /** Simulated seconds. */
   duration: number
   /** Simulated seconds per real second. */
@@ -68,16 +76,26 @@ const air = (tempC = 22) => ({ kind: 'air', tempC }) as const
 export const PROTOCOLS: Protocol[] = [
   {
     id: 'cold-plunge',
-    name: 'Cold plunge',
-    tag: '#coldplunge',
-    blurb: 'Three minutes in 10 °C water. Watch the first 60 seconds closely.',
+    name: 'Cold water immersion',
+    system: 'Thermoregulation',
+    blurb: 'Three minutes in 10 °C water: the cold shock response.',
+    objectives: [
+      'Describe the cold shock response: gasp, hyperventilation and tachycardia.',
+      'Explain why the danger peaks in the first minute, long before core temperature falls.',
+      'Link hypocapnia from overbreathing to cerebral vasoconstriction.',
+    ],
+    takeaways: [
+      'Cold shock is driven by how fast the skin cools, so it peaks in the first 30 to 60 seconds and then fades.',
+      'Hyperventilation drives PaCO₂ down, which narrows cerebral vessels and can cause dizziness.',
+      'Core temperature barely moves in three minutes. Hypothermia takes far longer than cold shock.',
+    ],
     duration: 480,
     speed: 4,
     keyframes: [
       {
         t: 0,
         inputs: { surroundings: air(21) },
-        title: 'Standing by the tub',
+        title: 'Baseline in 21 °C air',
         body: 'Baseline. Skin sits around 33 °C, the core at 37 °C.',
       },
       {
@@ -143,14 +161,24 @@ export const PROTOCOLS: Protocol[] = [
   },
   {
     id: 'sauna',
-    name: 'Sauna',
-    tag: '#saunamaxxing',
-    blurb: 'Twenty minutes of dry heat at 80 °C, then out to cool down.',
+    name: 'Heat stress',
+    system: 'Thermoregulation',
+    blurb: 'Twenty minutes in 80 °C dry heat, then recovery.',
+    objectives: [
+      'Follow how sweating and skin vasodilation shed heat.',
+      'Explain why heart rate rises while diastolic pressure falls.',
+      'Track how sweat losses affect plasma volume and stroke volume.',
+    ],
+    takeaways: [
+      'Skin blood flow rises steeply, pulling cardiac output away from the gut and kidneys.',
+      'Peripheral resistance falls, so diastolic pressure drops and heart rate climbs to hold output.',
+      'Sweat losses shrink plasma volume, which is why rehydration matters afterwards.',
+    ],
     duration: 1800,
     speed: 30,
     timeNote: '30× speed',
     keyframes: [
-      { t: 0, inputs: { surroundings: air(22) }, title: 'Changing room', body: 'Baseline at room temperature.' },
+      { t: 0, inputs: { surroundings: air(22) }, title: 'Baseline', body: 'Resting at room temperature.' },
       {
         t: 60,
         inputs: { surroundings: { kind: 'sauna', tempC: 80 } },
@@ -210,14 +238,24 @@ export const PROTOCOLS: Protocol[] = [
   },
   {
     id: 'zone-2',
-    name: 'Zone 2 run',
-    tag: '#zone2',
-    blurb: '45 minutes at a pace you could hold a conversation at.',
+    name: 'Steady-state exercise',
+    system: 'Exercise',
+    blurb: '45 minutes at moderate intensity, below the lactate threshold.',
+    objectives: [
+      'See cardiac output rise through heart rate and stroke volume.',
+      'Show that lactate stays near rest below the lactate threshold.',
+      'Explain cardiovascular drift during prolonged exercise.',
+    ],
+    takeaways: [
+      'Below the lactate threshold, lactate production and clearance stay in balance.',
+      'Blood flow shifts to working muscle and skin while splanchnic and renal flow fall.',
+      'At constant work, heart rate drifts up as core temperature rises and plasma volume falls.',
+    ],
     duration: 2700,
     speed: 40,
     timeNote: '40× speed',
     keyframes: [
-      { t: 0, inputs: { intensity: 0 }, title: 'Laces tied', body: 'Baseline at rest.' },
+      { t: 0, inputs: { intensity: 0 }, title: 'Baseline', body: 'Resting before exercise.' },
       {
         t: 60,
         inputs: { intensity: 0.25 },
@@ -281,9 +319,19 @@ export const PROTOCOLS: Protocol[] = [
   },
   {
     id: 'sprints',
-    name: 'Sprint intervals',
-    tag: '#hiit',
-    blurb: 'Four 30-second all-out efforts with easy spinning between.',
+    name: 'Maximal exercise',
+    system: 'Exercise',
+    blurb: 'Four 30-second all-out efforts with recovery between.',
+    objectives: [
+      'Compare the response to maximal work with moderate work.',
+      'Watch lactate accumulate above the threshold and clear in recovery.',
+      'Relate maximal heart rate to age.',
+    ],
+    takeaways: [
+      'Heart rate approaches the age-predicted maximum, about 208 − 0.7 × age.',
+      'Lactate keeps climbing across repeated efforts because clearance lags behind production.',
+      'At peak effort most of the cardiac output goes to working muscle.',
+    ],
     duration: 1260,
     speed: 8,
     timeNote: '8× speed',
@@ -336,9 +384,19 @@ export const PROTOCOLS: Protocol[] = [
   },
   {
     id: 'espresso',
-    name: 'Double espresso',
-    tag: '#caffeine',
+    name: 'Caffeine pharmacokinetics',
+    system: 'Pharmacology',
     blurb: 'About 130 mg of caffeine at 2 pm, followed to bedtime.',
+    objectives: [
+      'Follow first-order absorption and elimination.',
+      'Estimate plasma levels from a five-hour half-life.',
+      'Note the modest pressor effect of caffeine.',
+    ],
+    takeaways: [
+      'Plasma caffeine peaks within about an hour of drinking it.',
+      'With a five-hour half-life, roughly 30% of the dose is still circulating nine hours later.',
+      'Systolic pressure rises a few mmHg, more in people who rarely drink coffee.',
+    ],
     duration: 10 * 3600,
     speed: 900,
     timeNote: '15 minutes per second',
@@ -405,9 +463,19 @@ export const PROTOCOLS: Protocol[] = [
   },
   {
     id: 'two-drinks',
-    name: 'Two drinks',
-    tag: '#nightout',
+    name: 'Ethanol pharmacokinetics',
+    system: 'Pharmacology',
     blurb: 'Two standard drinks half an hour apart, followed for six hours.',
+    objectives: [
+      'Contrast zero-order ethanol elimination with first-order caffeine kinetics.',
+      'Estimate peak blood alcohol with the Widmark formula.',
+      'Explain the flushing, tachycardia and diuresis that follow.',
+    ],
+    takeaways: [
+      'Alcohol dehydrogenase saturates at low levels, so blood alcohol falls at a near-constant 0.015% an hour.',
+      'Peak blood alcohol depends on dose, body mass and the volume ethanol distributes into.',
+      'Ethanol suppresses vasopressin, so urine output rises; cutaneous vasodilation causes flushing.',
+    ],
     duration: 6 * 3600,
     speed: 600,
     timeNote: '10 minutes per second',
@@ -476,9 +544,19 @@ export const PROTOCOLS: Protocol[] = [
   },
   {
     id: 'box-breathing',
-    name: 'Box breathing',
-    tag: '#breathwork',
-    blurb: 'Breathe along for four minutes: in 4, hold 4, out 4, hold 4.',
+    name: 'Paced breathing',
+    system: 'Respiratory',
+    blurb: 'Four minutes of 4-4-4-4 breathing: in, hold, out, hold.',
+    objectives: [
+      'Observe respiratory sinus arrhythmia as heart rate rises and falls with each breath.',
+      'Show that slow breathing leaves arterial oxygen essentially unchanged.',
+      'Connect vagal tone to heart rate variability.',
+    ],
+    takeaways: [
+      'Inspiration briefly withdraws vagal tone, so heart rate rises; expiration restores it.',
+      'Haemoglobin is already about 97% saturated at rest, so slower breathing adds no oxygen.',
+      'Paced breathing changes autonomic balance, not gas exchange.',
+    ],
     duration: 300,
     speed: 1,
     guide: 'box',
@@ -530,9 +608,19 @@ export const PROTOCOLS: Protocol[] = [
   },
   {
     id: 'breath-hold',
-    name: 'Power breaths + hold',
-    tag: '#breathwork',
-    blurb: 'A minute of deep, fast breathing, then a hold on empty lungs.',
+    name: 'Hyperventilation and apnea',
+    system: 'Respiratory',
+    blurb: 'Thirty deep, fast breaths, then a breath-hold on empty lungs.',
+    objectives: [
+      'Explain how hyperventilation lowers PaCO₂ but barely raises oxygen stores.',
+      'Follow SpO₂ down the oxyhaemoglobin dissociation curve during apnea.',
+      'Understand why the urge to breathe tracks CO₂, not O₂.',
+    ],
+    takeaways: [
+      'Hypocapnia delays the CO₂-driven urge to breathe, so the hold lasts longer.',
+      'SpO₂ holds steady, then falls fast once PaO₂ reaches the steep part of the curve.',
+      'Oxygen can run out before the urge to breathe arrives, which causes blackout without warning.',
+    ],
     duration: 300,
     speed: 2,
     timeNote: '2× speed',
@@ -592,9 +680,19 @@ export const PROTOCOLS: Protocol[] = [
   },
   {
     id: 'altitude',
-    name: 'Everest, and the mask myth',
-    tag: '#altitudetraining',
-    blurb: 'From sea level to the summit of Everest without bottled oxygen.',
+    name: 'Hypobaric hypoxia',
+    system: 'Respiratory',
+    blurb: 'Ascent from sea level to 8,849 m without supplemental oxygen.',
+    objectives: [
+      'Work out inspired PO₂ from barometric pressure.',
+      'Describe the hypoxic ventilatory response and the hypocapnia it causes.',
+      'Compare acute exposure with acclimatization.',
+    ],
+    takeaways: [
+      'Barometric pressure falls exponentially with height; at the summit inspired PO₂ is under a third of sea level.',
+      'Hyperventilation raises alveolar PO₂ at the cost of respiratory alkalosis.',
+      'Over weeks, renal bicarbonate loss and more red cells restore part of the reserve.',
+    ],
     duration: 960,
     speed: 4,
     timeNote: 'Weeks of acclimatization compressed into minutes',

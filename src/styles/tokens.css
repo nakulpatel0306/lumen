@@ -30,14 +30,14 @@
 
   --font: 'Schibsted Grotesk Variable', system-ui, sans-serif;
   --font-display: 'Oxanium Variable', 'Schibsted Grotesk Variable', sans-serif;
-  --step--1: 0.8125rem;
-  --step-0: 0.9375rem;
+  --step--1: 0.875rem;
+  --step-0: 1rem;
   --step-1: 1.125rem;
   --step-2: 1.4rem;
   --step-3: 1.9rem;
 
-  --rail-w: 304px;
-  --side-w: 388px;
+  --rail-w: 296px;
+  --side-w: 412px;
   --monitor-h: 132px;
   --gap: 14px;
   --top-h: 64px;
@@ -61,7 +61,7 @@ body {
   margin: 0;
   font-family: var(--font);
   font-size: var(--step-0);
-  line-height: 1.5;
+  line-height: 1.55;
   color: var(--text);
   background: var(--void);
   -webkit-font-smoothing: antialiased;

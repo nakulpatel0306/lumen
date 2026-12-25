@@ -1,4 +1,4 @@
-import { PROTOCOLS, protocolById, VERDICT_LABEL, type Grade } from '../sim/protocols'
+import { LAB_SYSTEMS, PROTOCOLS, protocolById, VERDICT_LABEL, type Grade } from '../sim/protocols'
 import { runtime } from '../sim/runtime'
 import { useUi } from '../state/store'
 
@@ -53,23 +53,22 @@ export function Protocols() {
 
   return (
     <div className="rail-section">
-      <header className="rail-head">
-        <h2>Trend check</h2>
-        <p>Run what the internet swears by through a working body, then read what the research says.</p>
-      </header>
       <PlaybackBar />
-      <ul className="protocol-list">
-        {PROTOCOLS.map((p) => (
-          <li key={p.id}>
-            <button className="protocol" aria-current={protocolId === p.id} onClick={() => start(p.id)}>
-              <span className="protocol__tag">{p.tag}</span>
-              <span className="protocol__name">{p.name}</span>
-              <span className="protocol__blurb">{p.blurb}</span>
-              <GradeChip grade={p.verdict.grade} />
-            </button>
-          </li>
-        ))}
-      </ul>
+      {LAB_SYSTEMS.map((system) => (
+        <section key={system} className="lab-group">
+          <h3>{system}</h3>
+          <ul className="protocol-list">
+            {PROTOCOLS.filter((p) => p.system === system).map((p) => (
+              <li key={p.id}>
+                <button className="protocol" aria-current={protocolId === p.id} onClick={() => start(p.id)}>
+                  <span className="protocol__name">{p.name}</span>
+                  <span className="protocol__blurb">{p.blurb}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
     </div>
   )
 }

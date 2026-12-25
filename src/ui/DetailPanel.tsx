@@ -46,13 +46,10 @@ function OrganDetail({ onAsk }: { onAsk: (q: string) => void }) {
       <header className="detail__head">
         <h2>{organ.name}</h2>
         <p className="detail__sub">{organ.role}</p>
-        <button className="link-button" onClick={() => useUi.getState().select(null)}>
-          Close
-        </button>
       </header>
       <p className="detail__about">{organ.about}</p>
       <dl className="metrics">{organ.metrics(readout, runtime.rest).map((m) => <MetricRow key={m.label} m={m} />)}</dl>
-      <h3>Worth knowing</h3>
+      <h3>Key facts</h3>
       <ul className="facts">
         {organ.facts.map((f) => (
           <li key={f}>{f}</li>
@@ -70,19 +67,49 @@ function OrganDetail({ onAsk }: { onAsk: (q: string) => void }) {
   )
 }
 
-function Verdict({ protocol, onAsk }: { protocol: Protocol; onAsk: (q: string) => void }) {
+function LabDetail({ protocol, onAsk }: { protocol: Protocol; onAsk: (q: string) => void }) {
+  const finished = useUi((s) => s.finished)
   const { verdict } = protocol
   return (
     <article className="detail">
       <header className="detail__head">
         <h2>{protocol.name}</h2>
-        <p className="detail__sub">{protocol.tag}</p>
+        <p className="detail__sub">{protocol.system}</p>
       </header>
+      {finished ? (
+        <section className="lab-points">
+          <h3>Key points</h3>
+          <ul className="facts">
+            {protocol.takeaways.map((t) => (
+              <li key={t}>{t}</li>
+            ))}
+          </ul>
+        </section>
+      ) : (
+        <section>
+          <h3>Objectives</h3>
+          <ul className="facts">
+            {protocol.objectives.map((o) => (
+              <li key={o}>{o}</li>
+            ))}
+          </ul>
+        </section>
+      )}
       <TraceChart key={protocol.id} protocol={protocol} series={CHART_SERIES[protocol.id] ?? ['hr']} />
-      <section className="verdict">
-        <div className="verdict__grade">
-          <GradeChip grade={verdict.grade} />
-        </div>
+      <div className="prompts">
+        <button onClick={() => onAsk(`Explain the physiology behind what is happening right now in the ${protocol.name.toLowerCase()} lab.`)}>
+          Explain what’s happening now
+        </button>
+      </div>
+      {protocol.safety && (
+        <p className="safety">
+          <strong>Safety.</strong> {protocol.safety}
+        </p>
+      )}
+      <details className="evidence">
+        <summary>
+          Evidence check <GradeChip grade={verdict.grade} />
+        </summary>
         <p className="verdict__headline">{verdict.headline}</p>
         <ul className="claims">
           {verdict.claims.map((c) => (
@@ -95,53 +122,18 @@ function Verdict({ protocol, onAsk }: { protocol: Protocol; onAsk: (q: string) =
             </li>
           ))}
         </ul>
-      </section>
-      {protocol.safety && (
-        <p className="safety">
-          <strong>Safety.</strong> {protocol.safety}
-        </p>
-      )}
-      <h3>Sources</h3>
-      <ul className="sources">
-        {protocol.sources.map((s) => (
-          <li key={s.label}>
-            <a href={pubmedUrl(s)} target="_blank" rel="noreferrer">
-              {s.label}
-            </a>
-            <span>{s.title}</span>
-          </li>
-        ))}
-      </ul>
-      <div className="prompts">
-        <button onClick={() => onAsk(`Explain what is happening in my body right now during the ${protocol.name.toLowerCase()} protocol.`)}>
-          Explain what’s happening right now
-        </button>
-      </div>
-    </article>
-  )
-}
-
-function Welcome() {
-  return (
-    <article className="detail detail--welcome">
-      <h2>Pick an organ, or run a trend</h2>
-      <p>
-        Everything here runs on a live model of human physiology. Heart rate, breathing, blood pressure, oxygen, temperature and where your
-        blood goes all respond to what the body is doing.
-      </p>
-      <ul className="facts">
-        <li>Click an organ on the body to see what it’s doing right now.</li>
-        <li>Switch to Flow view to see which organs are getting more or less blood than at rest.</li>
-        <li>Open Trends to put cold plunges, saunas, zone 2 and more to the test.</li>
-      </ul>
-      <p className="detail__fine">An educational model, not medical advice. Calibrated to textbook ranges for a healthy adult.</p>
-      <p className="detail__fine">
-        Anatomy from the{' '}
-        <a href="https://humanatlas.io/3d-reference-library" target="_blank" rel="noreferrer">
-          HuBMAP Human Reference Atlas
-        </a>{' '}
-        (CC BY 4.0), simplified for the web. The stomach is drawn by hand.
-      </p>
+        <h3>Sources</h3>
+        <ul className="sources">
+          {protocol.sources.map((s) => (
+            <li key={s.label}>
+              <a href={pubmedUrl(s)} target="_blank" rel="noreferrer">
+                {s.label}
+              </a>
+              <span>{s.title}</span>
+            </li>
+          ))}
+        </ul>
+      </details>
     </article>
   )
 }
@@ -151,6 +143,6 @@ export function DetailPanel({ onAsk }: { onAsk: (q: string) => void }) {
   const protocolId = useUi((s) => s.protocolId)
   const protocol = protocolId ? protocolById(protocolId) : undefined
   if (selected) return <OrganDetail onAsk={onAsk} />
-  if (protocol) return <Verdict protocol={protocol} onAsk={onAsk} />
-  return <Welcome />
+  if (protocol) return <LabDetail protocol={protocol} onAsk={onAsk} />
+  return null
 }
