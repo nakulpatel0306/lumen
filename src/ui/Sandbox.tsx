@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { ORGAN_BY_ID, type OrganId } from '../body/organs'
+import { BRAIN_DIVISIONS, BRAIN_REGIONS } from '../body/brain'
+import { organName, type OrganId } from '../body/organs'
 import { runtime } from '../sim/runtime'
 import type { Breathing, Surroundings } from '../sim/types'
 import { useUi } from '../state/store'
@@ -39,11 +40,13 @@ const SYSTEMS: { name: string; organs: OrganId[] }[] = [
   { name: 'Digestive', organs: ['stomach', 'intestines', 'liver', 'pancreas'] },
   { name: 'Renal', organs: ['kidneys', 'bladder'] },
   { name: 'Lymphatic and skin', organs: ['spleen', 'skin'] },
+  { name: 'Reproductive', organs: ['reproductive'] },
 ]
 
 function OrganIndex() {
   const selected = useUi((s) => s.selected)
   const select = useUi((s) => s.select)
+  const sex = useUi((s) => s.sex)
   return (
     <nav className="organ-index" aria-label="Organs">
       {SYSTEMS.map((sys) => (
@@ -53,7 +56,7 @@ function OrganIndex() {
             {sys.organs.map((id) => (
               <li key={id}>
                 <button aria-pressed={selected === id} onClick={() => select(selected === id ? null : id)}>
-                  {ORGAN_BY_ID[id].name}
+                  {organName(id, sex)}
                 </button>
               </li>
             ))}
@@ -61,6 +64,34 @@ function OrganIndex() {
         </section>
       ))}
     </nav>
+  )
+}
+
+/** The brain's own index, because fifteen regions do not fit the organ list. */
+function BrainIndex() {
+  const selected = useUi((s) => s.brainRegion)
+  const selectBrain = useUi((s) => s.selectBrain)
+  return (
+    <details className="brain-index">
+      <summary>Brain regions</summary>
+      <nav className="organ-index" aria-label="Brain regions">
+        {BRAIN_DIVISIONS.map((division) => (
+          <section key={division}>
+            <h3>{division}</h3>
+            <ul>
+              {BRAIN_REGIONS.filter((r) => r.division === division).map((r) => (
+                <li key={r.id}>
+                  <button aria-pressed={selected === r.id} onClick={() => selectBrain(selected === r.id ? null : r.id)}>
+                    <span className="swatch" style={{ background: r.color }} aria-hidden="true" />
+                    {r.name}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </nav>
+    </details>
   )
 }
 
@@ -206,6 +237,7 @@ export function Explore() {
   return (
     <div className="rail-section">
       <OrganIndex />
+      <BrainIndex />
       <Conditions />
       <p className="rail-fine">
         A teaching model calibrated to a healthy adult, not a clinical tool. Anatomy from the{' '}

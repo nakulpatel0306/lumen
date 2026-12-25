@@ -643,3 +643,28 @@ input[type='range']::-moz-range-thumb {
 .rail-clear {
   justify-self: start;
 }
+
+.brain-index summary {
+  padding: 8px 0;
+  color: var(--text-2);
+  font-size: var(--step-0);
+  font-weight: 550;
+  cursor: pointer;
+}
+
+.brain-index[open] summary {
+  margin-bottom: 10px;
+}
+
+.swatch {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 8px;
+  border-radius: 2px;
+  vertical-align: baseline;
+}
+
+.brain-index .organ-index ul {
+  grid-template-columns: 1fr;
+}

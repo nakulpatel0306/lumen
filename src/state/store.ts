@@ -2,7 +2,10 @@ import { create } from 'zustand'
 import type { OrganId } from '../body/organs'
 import { protocolById, type Keyframe } from '../sim/protocols'
 import { runtime } from '../sim/runtime'
+import type { BrainRegionId } from '../body/brain'
+import type { Frames } from '../body/frames'
 import type { ConditionId, Illness } from '../sim/conditions'
+import type { Sex } from '../sim/types'
 import type { Readout } from '../sim/types'
 
 export type Mode = 'explore' | 'clinical' | 'protocols' | 'quiz'
@@ -21,6 +24,12 @@ interface UiState {
   /** The condition whose notes are open in the side panel. */
   condition: ConditionId | null
   illness: Illness
+  /** Which reference body is on screen. */
+  sex: Sex
+  brainRegion: BrainRegionId | null
+  hoveredBrain: BrainRegionId | null
+  /** Where every structure sits in the body that is loaded, read off the model. */
+  frames: Frames | null
   tab: Tab
   /** The named vessel under the pointer and where it was hit, in world space. */
   vessel: { name: string; point: [number, number, number] } | null
@@ -44,6 +53,10 @@ interface UiState {
   setView: (view: View) => void
   select: (id: OrganId | null) => void
   selectCondition: (id: ConditionId | null) => void
+  selectBrain: (id: BrainRegionId | null) => void
+  hoverBrain: (id: BrainRegionId | null) => void
+  setSex: (sex: Sex) => void
+  setFrames: (frames: Frames) => void
   hover: (id: OrganId | null) => void
   startProtocol: (id: string | null) => void
   setTab: (tab: Tab) => void
@@ -63,6 +76,10 @@ export const useUi = create<UiState>((set) => ({
   protocolId: null,
   condition: null,
   illness: {},
+  sex: runtime.profile.sex,
+  brainRegion: null,
+  hoveredBrain: null,
+  frames: null,
   tab: 'details',
   vessel: null,
   layers: { skin: true, skeleton: true, organs: true, vessels: true },
@@ -79,8 +96,16 @@ export const useUi = create<UiState>((set) => ({
 
   setMode: (mode) => set({ mode }),
   setView: (view) => set({ view }),
-  select: (selected) => set({ selected, condition: null }),
-  selectCondition: (condition) => set({ condition, selected: null, tab: 'details' }),
+  select: (selected) => set({ selected, condition: null, brainRegion: null }),
+  selectCondition: (condition) => set({ condition, selected: null, brainRegion: null, tab: 'details' }),
+  selectBrain: (brainRegion) => set({ brainRegion, selected: null, condition: null, tab: 'details' }),
+  hoverBrain: (hoveredBrain) => set({ hoveredBrain }),
+  setSex: (sex) => {
+    runtime.setProfile({ ...runtime.profile, sex })
+    set({ sex, selected: null, brainRegion: null, frames: null })
+    useUi.getState().sync()
+  },
+  setFrames: (frames) => set({ frames }),
   hover: (hovered) => set({ hovered }),
   startProtocol: (protocolId) => {
     const protocol = protocolId ? protocolById(protocolId) : undefined

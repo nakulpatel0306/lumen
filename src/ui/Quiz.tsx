@@ -13,6 +13,7 @@ const WHERE: Record<OrganId, string> = {
   kidneys: 'They sit against the back wall, either side of the spine.',
   intestines: 'They fill the lower abdomen, the coiled tubes.',
   bladder: 'It sits low in the pelvis, at the bottom of the abdomen.',
+  reproductive: 'It sits in the pelvis, behind and below the bladder.',
   skin: 'It wraps everything.',
 }
 

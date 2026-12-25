@@ -1,5 +1,4 @@
 import * as THREE from 'three'
-import { LAYOUT, BODY_LIFT } from '../body/layout'
 import { tube } from '../body/tube'
 import { VESSEL_PATHS, type Blood, type Region } from '../body/vessels'
 
@@ -11,8 +10,8 @@ const SAMPLES = 64
 /** Red cells drawn per metre of vessel; enough to read as a stream, few enough to stay cheap. */
 const CELLS_PER_M = 110
 
-/** The heart in atlas coordinates, where every pulse wave starts. */
-export const HEART = new THREE.Vector3(LAYOUT.heart.center[0], LAYOUT.heart.center[1] - BODY_LIFT, LAYOUT.heart.center[2])
+/** The heart in the male reference frame the vessels were traced in, where every pulse wave starts. */
+export const HEART = new THREE.Vector3(0.019, 0.476, 0.038)
 
 interface Built {
   curve: THREE.CatmullRomCurve3

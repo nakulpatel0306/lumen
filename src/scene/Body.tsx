@@ -1,7 +1,10 @@
 import { useFrame, type ThreeEvent } from '@react-three/fiber'
-import { useMemo, useRef, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, type ReactNode } from 'react'
 import * as THREE from 'three'
-import { BODY_LIFT, LAYOUT } from '../body/layout'
+import { BRAIN_REGIONS } from '../body/brain'
+import type { BrainRegionId } from '../body/brain'
+import { buildFrames } from '../body/frames'
+import { STOMACH_AT } from '../body/layout'
 import type { OrganId } from '../body/organs'
 import { HOLO, TISSUE } from '../body/palette'
 import { stomachGeometry } from '../body/stomach'
@@ -10,7 +13,7 @@ import { atrialSqueeze, ventricularSqueeze } from '../sim/waveforms'
 import { useUi } from '../state/store'
 import { Circulation } from './Circulation'
 import { hologramMaterial, scanHeight } from './hologram'
-import { useBodyModel, type Part } from './useBodyModel'
+import { useBodyModel, type BodyModel, type Part } from './useBodyModel'
 import { useTissue } from './useTissue'
 
 interface OrganProps {
@@ -104,16 +107,72 @@ function Liver({ parts }: { parts: Record<string, Part> }) {
   )
 }
 
-function Stomach() {
+function Stomach({ model }: { model: BodyModel }) {
   const tissue = useTissue('stomach', TISSUE.stomach, { roughness: 0.4 })
   const geo = useMemo(() => stomachGeometry(), [])
   const ref = useDiaphragm()
-  const [x, y, z] = LAYOUT.stomach.center
+  // Drawn by hand in the male frame, so it is mapped onto whichever body is loaded.
+  const at = useMemo(() => model.toBody(STOMACH_AT.clone()), [model])
+  const scale = model.frameScale
   return (
     <group ref={ref}>
-      <mesh geometry={geo} material={tissue} position={[x, y - BODY_LIFT, z]} rotation={[0.15, 0, 0.1]} />
+      <mesh geometry={geo} material={tissue} position={at} scale={scale} rotation={[0.15, 0, 0.1]} />
     </group>
   )
+}
+
+/** Each brain region is its own pickable mesh, tinted to tell it from its neighbours. */
+function Brain({ parts, onPickRegion }: { parts: Record<string, Part>; onPickRegion: (id: BrainRegionId) => void }) {
+  return (
+    <>
+      {BRAIN_REGIONS.map((region) => (
+        <BrainRegion key={region.id} part={parts[region.id]} id={region.id} color={region.color} onPick={onPickRegion} />
+      ))}
+    </>
+  )
+}
+
+function BrainRegion({
+  part,
+  id,
+  color,
+  onPick,
+}: {
+  part: Part | undefined
+  id: BrainRegionId
+  color: string
+  onPick: (id: BrainRegionId) => void
+}) {
+  const material = useTissue('brain', color, { roughness: 0.55, brainRegion: id })
+  if (!part) return null
+  return (
+    <mesh
+      geometry={part.geometry}
+      material={material}
+      position={part.pivot}
+      onPointerOver={(e) => {
+        if (!useUi.getState().layers.organs) return
+        e.stopPropagation()
+        useUi.getState().hoverBrain(id)
+        document.body.style.cursor = 'pointer'
+      }}
+      onPointerOut={() => {
+        if (useUi.getState().hoveredBrain === id) useUi.getState().hoverBrain(null)
+        document.body.style.cursor = ''
+      }}
+      onClick={(e) => {
+        if (!useUi.getState().layers.organs) return
+        e.stopPropagation()
+        onPick(id)
+      }}
+    />
+  )
+}
+
+function Reproductive({ parts }: { parts: Record<string, Part> }) {
+  const tissue = useTissue('reproductive', TISSUE.reproductive, { roughness: 0.42 })
+  if (!parts.reproductive) return null
+  return <PartMesh part={parts.reproductive} material={tissue} />
 }
 
 function Spleen({ parts }: { parts: Record<string, Part> }) {
@@ -166,13 +225,13 @@ const FLUSH = new THREE.Color('#ff6f8e')
 const CHILL = new THREE.Color('#c9f2ff')
 
 /** The projected skin and skeleton. Skin flushes with blood flow and frosts over in the cold. */
-function Hologram({ parts }: { parts: Record<string, Part> }) {
+function Hologram({ parts, lift }: { parts: Record<string, Part>; lift: number }) {
   const layers = useUi((s) => s.layers)
   const skin = useMemo(() => hologramMaterial(HOLO, 0.75, 0.18), [])
   const bone = useMemo(() => hologramMaterial('#bfe9ff', 0.32, 0), [])
   useFrame((state, dt) => {
     const t = state.clock.elapsedTime
-    const scan = scanHeight(t) - BODY_LIFT
+    const scan = scanHeight(t) - lift
     for (const m of [skin, bone]) {
       m.uniforms.uTime.value = t
       m.uniforms.uScan.value = scan
@@ -201,16 +260,17 @@ function Hologram({ parts }: { parts: Record<string, Part> }) {
   )
 }
 
-export function Body({ onPick }: { onPick: (id: OrganId) => void }) {
-  const parts = useBodyModel()
-  const brain = useTissue('brain', TISSUE.brain, { roughness: 0.55 })
+export function Body({ onPick, onPickRegion }: { onPick: (id: OrganId) => void; onPickRegion: (id: BrainRegionId) => void }) {
+  const sex = useUi((s) => s.sex)
+  const model = useBodyModel(sex)
+  const parts = model.parts
   const layers = useUi((s) => s.layers)
+  // The camera and the callouts read positions off whichever body is loaded.
+  useEffect(() => useUi.getState().setFrames(buildFrames(model)), [model])
   return (
-    <group position={[0, BODY_LIFT, 0]}>
+    <group position={[0, model.lift, 0]}>
       <group visible={layers.organs}>
-        <Organ id="brain" onPick={onPick}>
-          <PartMesh part={parts.brain} material={brain} />
-        </Organ>
+        <Brain parts={parts} onPickRegion={onPickRegion} />
         <Organ id="lungs" onPick={onPick}>
           <Lungs parts={parts} />
         </Organ>
@@ -221,7 +281,7 @@ export function Body({ onPick }: { onPick: (id: OrganId) => void }) {
           <Liver parts={parts} />
         </Organ>
         <Organ id="stomach" onPick={onPick}>
-          <Stomach />
+          <Stomach model={model} />
         </Organ>
         <Organ id="spleen" onPick={onPick}>
           <Spleen parts={parts} />
@@ -238,11 +298,14 @@ export function Body({ onPick }: { onPick: (id: OrganId) => void }) {
         <Organ id="bladder" onPick={onPick}>
           <Bladder parts={parts} />
         </Organ>
+        <Organ id="reproductive" onPick={onPick}>
+          <Reproductive parts={parts} />
+        </Organ>
       </group>
       <group visible={layers.vessels}>
-        <Circulation parts={parts} />
+        <Circulation parts={parts} model={model} />
       </group>
-      <Hologram parts={parts} />
+      <Hologram parts={parts} lift={model.lift} />
     </group>
   )
 }

@@ -5,7 +5,7 @@ import { ARTERIAL, VENOUS } from '../body/palette'
 import type { Flows } from '../sim/types'
 import { runtime } from '../sim/runtime'
 import { useUi } from '../state/store'
-import type { Part } from './useBodyModel'
+import type { BodyModel, Part } from './useBodyModel'
 import { buildNetwork, HEART, REGION_INDEX } from './vesselNetwork'
 
 // Two clocks drive the blood. The pulse wave leaves the heart on every beat and
@@ -168,7 +168,7 @@ function tagAtlasVessels(part: Part, toHeart: boolean) {
   return g
 }
 
-export function Circulation({ parts }: { parts: Record<string, Part> }) {
+export function Circulation({ parts, model }: { parts: Record<string, Part>; model: BodyModel }) {
   const network = useMemo(() => buildNetwork(), [])
   const { size, gl, camera } = useThree()
 
@@ -192,6 +192,13 @@ export function Circulation({ parts }: { parts: Record<string, Part> }) {
     })
     return { arterial: wallMaterial(ARTERIAL, arterialShift), venous: wallMaterial(VENOUS, venousShift), arterialShift, venousShift, cells }
   }, [network])
+
+  // The traced network is measured in the male frame; the atlas vessels are
+  // already in this body's own, so only the traced half is mapped across.
+  const traced = useMemo(() => {
+    const at = model.toBody(new THREE.Vector3())
+    return { position: at as THREE.Vector3, scale: model.frameScale }
+  }, [model])
 
   const atlasArterial = useMemo(() => tagAtlasVessels(parts.arterial, false), [parts])
   const atlasVenous = useMemo(() => tagAtlasVessels(parts.venous, true), [parts])
@@ -244,12 +251,14 @@ export function Circulation({ parts }: { parts: Record<string, Part> }) {
     <group>
       <mesh geometry={atlasArterial} position={parts.arterial.pivot} material={arterial} renderOrder={5} raycast={() => null} />
       <mesh geometry={atlasVenous} position={parts.venous.pivot} material={venous} renderOrder={5} raycast={() => null} />
-      <mesh geometry={network.geometry.arterial} material={arterial} renderOrder={6} raycast={() => null} />
-      <mesh geometry={network.geometry.venous} material={venous} renderOrder={6} raycast={() => null} />
-      <mesh geometry={network.hit} onPointerMove={hover} onPointerOut={leave}>
-        <meshBasicMaterial colorWrite={false} depthWrite={false} />
-      </mesh>
-      <points geometry={network.cells} material={cells} renderOrder={7} frustumCulled={false} raycast={() => null} />
+      <group position={traced.position} scale={traced.scale}>
+        <mesh geometry={network.geometry.arterial} material={arterial} renderOrder={6} raycast={() => null} />
+        <mesh geometry={network.geometry.venous} material={venous} renderOrder={6} raycast={() => null} />
+        <mesh geometry={network.hit} onPointerMove={hover} onPointerOut={leave}>
+          <meshBasicMaterial colorWrite={false} depthWrite={false} />
+        </mesh>
+        <points geometry={network.cells} material={cells} renderOrder={7} frustumCulled={false} raycast={() => null} />
+      </group>
     </group>
   )
 }

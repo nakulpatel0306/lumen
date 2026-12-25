@@ -22,4 +22,5 @@ export const TISSUE = {
   kidneys: '#8e2b37',
   ureters: '#e7d6a1',
   bladder: '#e6b6aa',
+  reproductive: '#c4747f',
 } as const

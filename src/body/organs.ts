@@ -1,4 +1,4 @@
-import type { Readout } from '../sim/types'
+import type { Readout, Sex } from '../sim/types'
 
 export type OrganId =
   | 'brain'
@@ -11,6 +11,7 @@ export type OrganId =
   | 'spleen'
   | 'pancreas'
   | 'bladder'
+  | 'reproductive'
   | 'skin'
 
 export interface Metric {
@@ -24,6 +25,8 @@ export interface Metric {
 export interface Organ {
   id: OrganId
   name: string
+  /** Set where the structure and its name differ between the two reference bodies. */
+  female?: { name: string; role: string; about: string; facts: string[]; prompts: string[] }
   role: string
   about: string
   facts: string[]
@@ -233,6 +236,32 @@ export const ORGANS: Organ[] = [
     ],
   },
   {
+    id: 'reproductive',
+    name: 'Prostate',
+    role: 'Reproduction',
+    about:
+      'A walnut-sized gland wrapped around the urethra just below the bladder, with the seminal vesicles behind it and the vas deferens arriving from each side. It adds most of the fluid volume to semen.',
+    facts: [
+      'It sits directly against the rectum, which is why it can be felt on examination.',
+      'It keeps growing through adult life, and squeezes the urethra as it does.',
+      'Its peripheral zone is where most cancers start; the transition zone is what enlarges benignly.',
+    ],
+    prompts: ['Why does an enlarged prostate make it hard to pass urine?', 'What does the prostate add to semen?'],
+    female: {
+      name: 'Uterus and ovaries',
+      role: 'Reproduction',
+      about:
+        'The uterus sits between the bladder and the rectum, with a fallopian tube curving out to each ovary. The ovaries release an egg roughly monthly and make the oestrogen and progesterone that drive the cycle.',
+      facts: [
+        'The uterus grows from about 70 g to over 1 kg in pregnancy.',
+        'An egg is caught by the fimbriae rather than travelling down a closed tube, so fertilisation usually happens in the fallopian tube.',
+        'Oestrogen from the ovaries also protects bone, which is why fracture risk climbs after menopause.',
+      ],
+      prompts: ['What drives the menstrual cycle?', 'Why does the uterus sit on the bladder?'],
+    },
+    metrics: () => [],
+  },
+  {
     id: 'skin',
     name: 'Skin',
     role: 'Thermoregulation',
@@ -254,3 +283,17 @@ export const ORGANS: Organ[] = [
 ]
 
 export const ORGAN_BY_ID = Object.fromEntries(ORGANS.map((o) => [o.id, o])) as Record<OrganId, Organ>
+
+/** The reference bodies differ below the pelvis, so a few organs are named per sex. */
+export function organFor(id: OrganId, sex: Sex) {
+  const organ = ORGAN_BY_ID[id]
+  return sex === 'female' && organ.female ? { ...organ, ...organ.female } : organ
+}
+
+export function organName(id: OrganId, sex: Sex) {
+  return organFor(id, sex).name
+}
+
+export function organRole(id: OrganId, sex: Sex) {
+  return organFor(id, sex).role
+}

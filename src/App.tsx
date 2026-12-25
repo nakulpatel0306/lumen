@@ -34,11 +34,13 @@ export default function App() {
   const protocolId = useUi((s) => s.protocolId)
   // The right panel stays out of the way until there's something to read in it.
   const condition = useUi((s) => s.condition)
-  const sideOpen = selected !== null || condition !== null || tab === 'tutor' || (mode === 'protocols' && protocolId !== null)
+  const brainRegion = useUi((s) => s.brainRegion)
+  const sideOpen = selected !== null || condition !== null || brainRegion !== null || tab === 'tutor' || (mode === 'protocols' && protocolId !== null)
   const closeSide = () => {
     const ui = useUi.getState()
     ui.select(null)
     ui.selectCondition(null)
+    ui.selectBrain(null)
     setTab('details')
   }
 
@@ -65,7 +67,7 @@ export default function App() {
           <button role="tab" id="tab-tutor" aria-selected={tab === 'tutor'} aria-controls="panel-tutor" onClick={() => setTab('tutor')}>
             Tutor
           </button>
-          {(selected || condition || tab === 'tutor') && (
+          {(selected || condition || brainRegion || tab === 'tutor') && (
             <button className="side__close" aria-label="Close panel" onClick={closeSide}>
               ×
             </button>

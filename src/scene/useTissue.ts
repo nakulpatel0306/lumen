@@ -1,6 +1,7 @@
 import { useFrame } from '@react-three/fiber'
 import { useMemo } from 'react'
 import * as THREE from 'three'
+import type { BrainRegionId } from '../body/brain'
 import type { OrganId } from '../body/organs'
 import { ARTERIAL, HOLO } from '../body/palette'
 import { runtime } from '../sim/runtime'
@@ -37,7 +38,11 @@ const GLOW_HOVER = new THREE.Color(HOLO)
  * A wet-tissue material that reacts to hover, selection and, in flow view, to
  * how much blood the organ is getting compared with rest.
  */
-export function useTissue(id: OrganId, color: string, options: { roughness?: number; sheen?: number } = {}) {
+export function useTissue(
+  id: OrganId,
+  color: string,
+  options: { roughness?: number; sheen?: number; brainRegion?: BrainRegionId } = {},
+) {
   const base = useMemo(() => new THREE.Color(color), [color])
   const material = useMemo(
     () =>
@@ -55,15 +60,20 @@ export function useTissue(id: OrganId, color: string, options: { roughness?: num
     [color, options.roughness, options.sheen],
   )
 
+  const region = options.brainRegion
+
   useFrame((_, dt) => {
-    const { hovered, selected, view, mode } = useUi.getState()
+    const { hovered, selected, hoveredBrain, brainRegion, view, mode } = useUi.getState()
     const k = Math.min(1, dt * 8)
-    const isHovered = hovered === id
-    const dimmed = selected !== null && selected !== id && selected !== 'skin' && mode !== 'quiz'
+    const isHovered = region ? hoveredBrain === region : hovered === id
+    // Deep structures sit behind the cortex, so picking one clears the way to it.
+    const dimmed = region
+      ? (brainRegion !== null && brainRegion !== region) || (selected !== null && selected !== 'brain' && selected !== 'skin')
+      : selected !== null && selected !== id && selected !== 'skin' && mode !== 'quiz'
 
     // The organ the current protocol step is about breathes gently.
     const focused = mode === 'protocols' && !selected && runtime.keyframe?.focus === id && !runtime.playback?.finished
-    let emissive = isHovered ? 0.14 : selected === id ? 0.03 : focused ? 0.12 + 0.1 * Math.sin(performance.now() / 260) : 0
+    let emissive = isHovered ? 0.14 : (region ? brainRegion === region : selected === id) ? 0.05 : focused ? 0.12 + 0.1 * Math.sin(performance.now() / 260) : 0
     const tint = material.color.clone().copy(base)
     if (view === 'flow') {
       const ratio = perfusionRatio(id, runtime.current, runtime.rest)
@@ -73,7 +83,7 @@ export function useTissue(id: OrganId, color: string, options: { roughness?: num
     material.color.lerp(tint, k)
     material.emissive.copy(isHovered || (focused && view !== 'flow') ? GLOW_HOVER : GLOW_UP)
     material.emissiveIntensity += (emissive - material.emissiveIntensity) * k
-    const opacity = dimmed ? 0.12 : 1
+    const opacity = dimmed ? (region ? 0.07 : 0.12) : 1
     material.opacity += (opacity - material.opacity) * k
     material.depthWrite = material.opacity > 0.95
   })

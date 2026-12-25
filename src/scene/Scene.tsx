@@ -2,9 +2,10 @@ import { CameraControls, Environment, Html, Lightformer, useProgress } from '@re
 import { Canvas, useFrame } from '@react-three/fiber'
 import { Bloom, EffectComposer, SMAA, Vignette } from '@react-three/postprocessing'
 import { Suspense, useEffect, useRef } from 'react'
-import { LAYOUT } from '../body/layout'
-import { ORGAN_BY_ID, type OrganId } from '../body/organs'
+import { BRAIN_BY_ID, type BrainRegionId } from '../body/brain'
+import { organName, organRole, type OrganId } from '../body/organs'
 import { HOLO, VOID } from '../body/palette'
+import type { Sex } from '../sim/types'
 import { useUi, type Facing } from '../state/store'
 import { Body } from './Body'
 import { Projector } from './Projector'
@@ -17,6 +18,8 @@ const TURNTABLE = 0.16
 function CameraRig() {
   const controls = useRef<CameraControls>(null)
   const selected = useUi((s) => s.selected)
+  const brainRegion = useUi((s) => s.brainRegion)
+  const frames = useUi((s) => s.frames)
   const mode = useUi((s) => s.mode)
   const facing = useUi((s) => s.facing)
 
@@ -45,46 +48,74 @@ function CameraRig() {
 
   useFrame((_, dt) => {
     const c = controls.current
-    const { spin, selected } = useUi.getState()
-    if (c && spin && !selected) c.azimuthAngle += TURNTABLE * dt
+    const { spin, selected, brainRegion } = useUi.getState()
+    if (c && spin && !selected && !brainRegion) c.azimuthAngle += TURNTABLE * dt
   })
 
   useEffect(() => {
     const c = controls.current
     if (!c) return
-    if (!selected || mode === 'quiz') {
+    if ((!selected && !brainRegion) || mode === 'quiz') {
       c.setLookAt(...HOME.position, ...HOME.target, true)
       return
     }
-    const { center, radius } = LAYOUT[selected]
+    const frame = brainRegion ? frames?.brain[brainRegion] : selected ? frames?.organs[selected] : undefined
+    if (!frame) return
+    const { center, radius } = frame
     const [x, y, z] = center
     const distance = Math.max(0.42, radius * 6.5)
     // Approach from the front and a little to the side so depth reads.
     c.setLookAt(x + distance * 0.32, y + distance * 0.12, z + distance, x, y, z, true)
-  }, [selected, mode])
+  }, [selected, brainRegion, mode, frames])
 
   return <CameraControls ref={controls} makeDefault minDistance={0.2} maxDistance={6} smoothTime={0.5} dollySpeed={0.6} />
 }
 
-/** A HUD callout for the hovered or selected organ: anchor ring, leader line, name. Hidden in the quiz. */
-function OrganCallout() {
+/** A HUD callout for whatever is hovered or selected: anchor ring, leader line, name. Hidden in the quiz. */
+function Callout() {
   const hovered = useUi((s) => s.hovered)
   const selected = useUi((s) => s.selected)
+  const hoveredBrain = useUi((s) => s.hoveredBrain)
+  const brainRegion = useUi((s) => s.brainRegion)
+  const frames = useUi((s) => s.frames)
+  const sex = useUi((s) => s.sex)
   const mode = useUi((s) => s.mode)
-  const id: OrganId | null = hovered ?? (selected !== 'skin' ? selected : null)
-  if (!id || mode === 'quiz') return null
+  if (mode === 'quiz' || !frames) return null
+
+  const brainId = hoveredBrain ?? brainRegion
+  const organId: OrganId | null = hovered ?? (selected !== 'skin' ? selected : null)
+  // What the pointer is on wins over what is merely selected.
+  const target = hoveredBrain
+    ? { frame: frames.brain[hoveredBrain], ...labelForBrain(hoveredBrain) }
+    : hovered
+      ? { frame: frames.organs[hovered], ...labelForOrgan(hovered, sex) }
+      : brainId
+        ? { frame: frames.brain[brainId], ...labelForBrain(brainId) }
+        : organId
+          ? { frame: frames.organs[organId], ...labelForOrgan(organId, sex) }
+          : null
+  if (!target?.frame) return null
   return (
-    <Html position={LAYOUT[id].center} zIndexRange={[20, 0]} pointerEvents="none">
-      <div className="callout" key={id}>
+    <Html position={target.frame.center} zIndexRange={[20, 0]} pointerEvents="none">
+      <div className="callout" key={target.name}>
         <span className="callout__anchor" />
         <span className="callout__leader" />
         <span className="callout__label">
-          <span className="callout__name">{ORGAN_BY_ID[id].name}</span>
-          <span className="callout__role">{ORGAN_BY_ID[id].role}</span>
+          <span className="callout__name">{target.name}</span>
+          <span className="callout__role">{target.role}</span>
         </span>
       </div>
     </Html>
   )
+}
+
+function labelForBrain(id: BrainRegionId) {
+  const region = BRAIN_BY_ID[id]
+  return { name: region.name, role: region.role }
+}
+
+function labelForOrgan(id: OrganId, sex: Sex) {
+  return { name: organName(id, sex), role: organRole(id, sex) }
 }
 
 /** Names the vessel under the pointer, pinned where the pointer meets it. */
@@ -133,10 +164,10 @@ export function Scene({ onPick }: { onPick: (id: OrganId) => void }) {
           <Lightformer form="rect" intensity={1.2} position={[3, 1.2, 1]} rotation-y={-Math.PI / 2} scale={[4, 0.4, 1]} color="#ff6f8e" />
         </Environment>
         <Suspense fallback={null}>
-          <Body onPick={onPick} />
+          <Body onPick={onPick} onPickRegion={(id) => useUi.getState().selectBrain(id)} />
         </Suspense>
         <Projector />
-        <OrganCallout />
+        <Callout />
         <VesselTag />
         <CameraRig />
         {/* MSAA render targets come back black on some GPUs and software

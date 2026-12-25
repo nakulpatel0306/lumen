@@ -1,4 +1,5 @@
-import { ORGAN_BY_ID, type Metric } from '../body/organs'
+import { BRAIN_BY_ID } from '../body/brain'
+import { organFor, type Metric } from '../body/organs'
 import { CONDITION_BY_ID } from '../sim/conditions'
 import { GRADE_LABEL, protocolById, pubmedUrl, type Protocol } from '../sim/protocols'
 import { runtime } from '../sim/runtime'
@@ -41,7 +42,8 @@ function MetricRow({ m }: { m: Metric }) {
 function OrganDetail({ onAsk }: { onAsk: (q: string) => void }) {
   const selected = useUi((s) => s.selected)!
   const readout = useUi((s) => s.readout)
-  const organ = ORGAN_BY_ID[selected]
+  const sex = useUi((s) => s.sex)
+  const organ = organFor(selected, sex)
   return (
     <article className="detail">
       <header className="detail__head">
@@ -139,6 +141,28 @@ function LabDetail({ protocol, onAsk }: { protocol: Protocol; onAsk: (q: string)
   )
 }
 
+function BrainDetail({ onAsk }: { onAsk: (q: string) => void }) {
+  const id = useUi((s) => s.brainRegion)!
+  const region = BRAIN_BY_ID[id]
+  return (
+    <article className="detail">
+      <header className="detail__head">
+        <h2>
+          <span className="swatch" style={{ background: region.color }} aria-hidden="true" />
+          {region.name}
+        </h2>
+        <p className="detail__sub">{region.division}</p>
+      </header>
+      <p className="detail__about">{region.about}</p>
+      <h3>When it is damaged</h3>
+      <p className="detail__about">{region.lesion}</p>
+      <button className="button" onClick={() => onAsk(`Walk me through the ${region.name.toLowerCase()}: what it does and how it connects to the rest of the brain.`)}>
+        Ask the tutor
+      </button>
+    </article>
+  )
+}
+
 function ConditionDetail({ onAsk }: { onAsk: (q: string) => void }) {
   const id = useUi((s) => s.condition)!
   const severity = useUi((s) => s.illness[id] ?? 0)
@@ -188,9 +212,11 @@ function ConditionDetail({ onAsk }: { onAsk: (q: string) => void }) {
 export function DetailPanel({ onAsk }: { onAsk: (q: string) => void }) {
   const selected = useUi((s) => s.selected)
   const condition = useUi((s) => s.condition)
+  const brainRegion = useUi((s) => s.brainRegion)
   const protocolId = useUi((s) => s.protocolId)
   const protocol = protocolId ? protocolById(protocolId) : undefined
   if (selected) return <OrganDetail onAsk={onAsk} />
+  if (brainRegion) return <BrainDetail onAsk={onAsk} />
   if (condition) return <ConditionDetail onAsk={onAsk} />
   if (protocol) return <LabDetail protocol={protocol} onAsk={onAsk} />
   return null

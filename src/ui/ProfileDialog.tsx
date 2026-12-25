@@ -17,6 +17,8 @@ export function ProfileDialog({ ref }: { ref: Ref<HTMLDialogElement> }) {
   const apply = () => {
     const vo2max = Math.round(FITNESS[fitness].vo2max(draft))
     runtime.setProfile({ ...draft, vo2max })
+    // Sex also picks which reference body is on screen.
+    useUi.getState().setSex(draft.sex)
     useUi.getState().sync()
   }
 
@@ -29,7 +31,10 @@ export function ProfileDialog({ ref }: { ref: Ref<HTMLDialogElement> }) {
         }}
       >
         <h2 id="profile-title">Patient</h2>
-        <p>The model scales heart rate limits, lung capacity, blood volume and alcohol handling to the patient you describe.</p>
+        <p>
+          The model scales heart rate limits, lung capacity, blood volume and alcohol handling to the patient you describe. Sex also
+          switches the reference body on screen.
+        </p>
         <div className="dialog__grid">
           <label>
             Age
