@@ -10,6 +10,7 @@ import { Quiz } from './ui/Quiz'
 import { Explore } from './ui/Sandbox'
 import { StageOverlays } from './ui/Stage'
 import { Tutor } from './ui/Tutor'
+import { ViewControls } from './ui/ViewControls'
 import { useRuntimeLoop } from './useRuntimeLoop'
 
 function pick(id: OrganId) {
@@ -38,7 +39,7 @@ export default function App() {
   }
 
   return (
-    <div className="app">
+    <div className={sideOpen ? 'app app--side' : 'app'}>
       <Header />
       <aside className="rail panel" aria-label="Controls">
         {mode === 'explore' && <Explore />}
@@ -48,7 +49,8 @@ export default function App() {
       <main className="stage">
         <Scene onPick={pick} />
         <StageOverlays />
-        <p className="stage__hint">Drag to rotate. Scroll to zoom. Click an organ.</p>
+        <ViewControls />
+        <p className="stage__hint">Drag to rotate, scroll to zoom. Click an organ, or hover a vessel to name it.</p>
       </main>
       <aside className="side panel" aria-label="Details and tutor" hidden={!sideOpen}>
         <div className="side__tabs" role="tablist">

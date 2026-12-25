@@ -1,20 +1,53 @@
 import { CameraControls, Environment, Html, Lightformer, useProgress } from '@react-three/drei'
-import { Canvas } from '@react-three/fiber'
+import { Canvas, useFrame } from '@react-three/fiber'
 import { Bloom, EffectComposer, SMAA, Vignette } from '@react-three/postprocessing'
 import { Suspense, useEffect, useRef } from 'react'
 import { LAYOUT } from '../body/layout'
 import { ORGAN_BY_ID, type OrganId } from '../body/organs'
 import { HOLO, VOID } from '../body/palette'
-import { useUi } from '../state/store'
+import { useUi, type Facing } from '../state/store'
 import { Body } from './Body'
 import { Projector } from './Projector'
 
 const HOME = { position: [1.25, 1.45, 4.6] as const, target: [0, 0.78, 0] as const }
+// camera-controls measures azimuth from the front, positive toward the body's left.
+const SIDES: Partial<Record<Facing, number>> = { front: 0, left: Math.PI / 2, back: Math.PI, right: -Math.PI / 2 }
+const TURNTABLE = 0.16
 
 function CameraRig() {
   const controls = useRef<CameraControls>(null)
   const selected = useUi((s) => s.selected)
   const mode = useUi((s) => s.mode)
+  const facing = useUi((s) => s.facing)
+
+  useEffect(() => {
+    const c = controls.current
+    if (!c) return
+    // Open on a wide, high shot so the body flies in to its resting framing.
+    c.setLookAt(0.4, 2.8, 8.5, 0, 0.9, 0, false)
+    const stop = () => useUi.getState().setSpin(false)
+    c.addEventListener('controlstart', stop)
+    return () => c.removeEventListener('controlstart', stop)
+  }, [])
+
+  useEffect(() => {
+    const c = controls.current
+    if (!c || !facing) return
+    if (facing.side === 'cw' || facing.side === 'ccw') {
+      c.rotate(facing.side === 'cw' ? -Math.PI / 4 : Math.PI / 4, 0, true)
+      return
+    }
+    // Take the short way round from wherever the turntable left the camera.
+    const now = c.azimuthAngle
+    const turn = ((((SIDES[facing.side]! - now) % (2 * Math.PI)) + 3 * Math.PI) % (2 * Math.PI)) - Math.PI
+    c.rotateTo(now + turn, Math.PI / 2 - 0.12, true)
+  }, [facing])
+
+  useFrame((_, dt) => {
+    const c = controls.current
+    const { spin, selected } = useUi.getState()
+    if (c && spin && !selected) c.azimuthAngle += TURNTABLE * dt
+  })
 
   useEffect(() => {
     const c = controls.current
@@ -50,6 +83,18 @@ function OrganCallout() {
           <span className="callout__role">{ORGAN_BY_ID[id].role}</span>
         </span>
       </div>
+    </Html>
+  )
+}
+
+/** Names the vessel under the pointer, pinned where the pointer meets it. */
+function VesselTag() {
+  const vessel = useUi((s) => s.vessel)
+  const mode = useUi((s) => s.mode)
+  if (!vessel || mode === 'quiz') return null
+  return (
+    <Html position={vessel.point} zIndexRange={[20, 0]} pointerEvents="none">
+      <span className="vessel-tag">{vessel.name}</span>
     </Html>
   )
 }
@@ -92,6 +137,7 @@ export function Scene({ onPick }: { onPick: (id: OrganId) => void }) {
         </Suspense>
         <Projector />
         <OrganCallout />
+        <VesselTag />
         <CameraRig />
         {/* MSAA render targets come back black on some GPUs and software
             renderers, so antialiasing is done with SMAA instead. */}

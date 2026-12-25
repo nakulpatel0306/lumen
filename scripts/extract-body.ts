@@ -17,8 +17,18 @@ const GROUPS: Record<string, Group> = {
   skin: { roots: ['VH_M_skin'], tris: 70000 },
   brain: { roots: ['Allen_brain_Hemisphere_L', 'Allen_brain_Hemisphere_R'], tris: 60000 },
   heart: { roots: ['VH_M_heart'], tris: 40000 },
-  coronaries: { roots: ['VH_M_blood_vasculature_of_heart'], tris: 14000 },
-  organVessels: { roots: ['VH_M_blood_vasculature_of_liver', 'VH_M_blood_vasculature_of_kidney', 'VH_M_blood_vasculature_of_spleen', 'VH_M_blood_vasculature_of_large_intestine'], tris: 16000 },
+  // Split by the blood they carry, not by name: pulmonary arteries carry
+  // deoxygenated blood and pulmonary veins oxygenated blood.
+  arterial: {
+    roots: ['VH_M_arteries_of_heart', 'VH_M_pulmonary_vein', 'VH_M_arteries_of_liver', 'VH_M_arteries_of_kidney', 'VH_M_arteries_of_spleen', 'VH_M_arteries_of_large_intestine', 'VH_M_arteries_of_gallbladder'],
+    exclude: /pulmonary_artery/,
+    tris: 26000,
+  },
+  venous: {
+    roots: ['VH_M_veins_of_heart', 'VH_M_pulmonary_artery', 'VH_M_veins_of_liver', 'VH_M_veins_of_kidney', 'VH_M_veins_of_spleen', 'VH_M_veins_of_large_intestine', 'VH_M_veins_of_gallbladder'],
+    exclude: /pulmonary_vein/,
+    tris: 26000,
+  },
   lungL: { roots: ['VH_M_lungs_L'], tris: 9000 },
   lungR: { roots: ['VH_M_lungs_R'], tris: 10000 },
   airway: { roots: ['VH_M_trachea_of_respiratory_system', 'VH_M_bronchi', 'VH_M_larynx'], tris: 24000 },

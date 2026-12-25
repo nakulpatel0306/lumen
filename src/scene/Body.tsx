@@ -3,11 +3,12 @@ import { useMemo, useRef, type ReactNode } from 'react'
 import * as THREE from 'three'
 import { BODY_LIFT, LAYOUT } from '../body/layout'
 import type { OrganId } from '../body/organs'
-import { ARTERIAL, HOLO, TISSUE } from '../body/palette'
+import { HOLO, TISSUE } from '../body/palette'
 import { stomachGeometry } from '../body/stomach'
 import { runtime } from '../sim/runtime'
 import { atrialSqueeze, ventricularSqueeze } from '../sim/waveforms'
 import { useUi } from '../state/store'
+import { Circulation } from './Circulation'
 import { hologramMaterial, scanHeight } from './hologram'
 import { useBodyModel, type Part } from './useBodyModel'
 import { useTissue } from './useTissue'
@@ -21,6 +22,8 @@ interface OrganProps {
 /** Makes everything inside it hover and click as one organ. */
 function Organ({ id, children, onPick }: OrganProps) {
   const over = (e: ThreeEvent<PointerEvent>) => {
+    // Hidden objects still take raycasts, so a hidden layer has to opt out itself.
+    if (!useUi.getState().layers.organs) return
     e.stopPropagation()
     useUi.getState().hover(id)
     document.body.style.cursor = 'pointer'
@@ -30,6 +33,7 @@ function Organ({ id, children, onPick }: OrganProps) {
     document.body.style.cursor = ''
   }
   const click = (e: ThreeEvent<MouseEvent>) => {
+    if (!useUi.getState().layers.organs) return
     e.stopPropagation()
     onPick?.(id)
   }
@@ -158,79 +162,12 @@ function Bladder({ parts }: { parts: Record<string, Part> }) {
   return <PartMesh part={parts.bladder} material={tissue} meshRef={ref} />
 }
 
-// Arteries glow with each beat: a bright front leaves the heart and runs out
-// along the vessels at the pulse-wave velocity of the aorta, about 5 m/s.
-const vesselVertex = /* glsl */ `
-  varying vec3 vNormal;
-  varying vec3 vView;
-  varying vec3 vWorld;
-  void main() {
-    vec4 world = modelMatrix * vec4(position, 1.0);
-    vec4 mv = viewMatrix * world;
-    vWorld = world.xyz;
-    vNormal = normalize(normalMatrix * normal);
-    vView = normalize(-mv.xyz);
-    gl_Position = projectionMatrix * mv;
-  }
-`
-const vesselFragment = /* glsl */ `
-  uniform vec3 uColor;
-  uniform vec3 uHeart;
-  uniform float uFront;
-  uniform float uStrength;
-  uniform float uOpacity;
-  varying vec3 vNormal;
-  varying vec3 vView;
-  varying vec3 vWorld;
-  void main() {
-    float facing = max(dot(normalize(vNormal), normalize(vView)), 0.0);
-    float d = distance(vWorld, uHeart);
-    float front = exp(-pow((d - uFront) * 14.0, 2.0)) * uStrength;
-    vec3 col = uColor * (0.35 + 0.65 * facing) + uColor * pow(1.0 - facing, 2.0) * 0.8;
-    col += vec3(1.0, 0.75, 0.8) * front * 2.2;
-    gl_FragColor = vec4(col, uOpacity);
-    #include <colorspace_fragment>
-  }
-`
-
-function Vessels({ parts }: { parts: Record<string, Part> }) {
-  const material = useMemo(() => {
-    const [x, y, z] = LAYOUT.heart.center
-    return new THREE.ShaderMaterial({
-      vertexShader: vesselVertex,
-      fragmentShader: vesselFragment,
-      transparent: true,
-      uniforms: {
-        uColor: { value: new THREE.Color(ARTERIAL) },
-        uHeart: { value: new THREE.Vector3(x, y, z) },
-        uFront: { value: 0 },
-        uStrength: { value: 0 },
-        uOpacity: { value: 1 },
-      },
-    })
-  }, [])
-  useFrame((_, dt) => {
-    const t = runtime.beatClock
-    const u = material.uniforms
-    u.uFront.value = t * 5
-    u.uStrength.value = t < 0.25 ? Math.min(1.2, runtime.current.sv / 75) : 0
-    const { selected, mode } = useUi.getState()
-    const target = selected && selected !== 'heart' && mode !== 'quiz' ? 0.15 : 1
-    u.uOpacity.value += (target - u.uOpacity.value) * Math.min(1, dt * 8)
-  })
-  return (
-    <group raycast={ignoreRay}>
-      <mesh geometry={parts.coronaries.geometry} position={parts.coronaries.pivot} material={material} raycast={ignoreRay} />
-      <mesh geometry={parts.organVessels.geometry} position={parts.organVessels.pivot} material={material} raycast={ignoreRay} />
-    </group>
-  )
-}
-
 const FLUSH = new THREE.Color('#ff6f8e')
 const CHILL = new THREE.Color('#c9f2ff')
 
 /** The projected skin and skeleton. Skin flushes with blood flow and frosts over in the cold. */
 function Hologram({ parts }: { parts: Record<string, Part> }) {
+  const layers = useUi((s) => s.layers)
   const skin = useMemo(() => hologramMaterial(HOLO, 0.75, 0.18), [])
   const bone = useMemo(() => hologramMaterial('#bfe9ff', 0.32, 0), [])
   useFrame((state, dt) => {
@@ -255,9 +192,11 @@ function Hologram({ parts }: { parts: Record<string, Part> }) {
   })
   return (
     <>
-      <mesh geometry={parts.skin.geometry} position={parts.skin.pivot} material={skin} raycast={ignoreRay} renderOrder={10} />
-      <mesh geometry={parts.skeleton.geometry} position={parts.skeleton.pivot} material={bone} raycast={ignoreRay} renderOrder={9} />
-      <mesh geometry={parts.spinalCord.geometry} position={parts.spinalCord.pivot} material={bone} raycast={ignoreRay} renderOrder={9} />
+      <mesh visible={layers.skin} geometry={parts.skin.geometry} position={parts.skin.pivot} material={skin} raycast={ignoreRay} renderOrder={10} />
+      <group visible={layers.skeleton}>
+        <mesh geometry={parts.skeleton.geometry} position={parts.skeleton.pivot} material={bone} raycast={ignoreRay} renderOrder={9} />
+        <mesh geometry={parts.spinalCord.geometry} position={parts.spinalCord.pivot} material={bone} raycast={ignoreRay} renderOrder={9} />
+      </group>
     </>
   )
 }
@@ -265,39 +204,44 @@ function Hologram({ parts }: { parts: Record<string, Part> }) {
 export function Body({ onPick }: { onPick: (id: OrganId) => void }) {
   const parts = useBodyModel()
   const brain = useTissue('brain', TISSUE.brain, { roughness: 0.55 })
+  const layers = useUi((s) => s.layers)
   return (
     <group position={[0, BODY_LIFT, 0]}>
-      <Organ id="brain" onPick={onPick}>
-        <PartMesh part={parts.brain} material={brain} />
-      </Organ>
-      <Organ id="lungs" onPick={onPick}>
-        <Lungs parts={parts} />
-      </Organ>
-      <Organ id="heart" onPick={onPick}>
-        <Heart parts={parts} />
-      </Organ>
-      <Organ id="liver" onPick={onPick}>
-        <Liver parts={parts} />
-      </Organ>
-      <Organ id="stomach" onPick={onPick}>
-        <Stomach />
-      </Organ>
-      <Organ id="spleen" onPick={onPick}>
-        <Spleen parts={parts} />
-      </Organ>
-      <Organ id="pancreas" onPick={onPick}>
-        <Pancreas parts={parts} />
-      </Organ>
-      <Organ id="kidneys" onPick={onPick}>
-        <Kidneys parts={parts} />
-      </Organ>
-      <Organ id="intestines" onPick={onPick}>
-        <Intestines parts={parts} />
-      </Organ>
-      <Organ id="bladder" onPick={onPick}>
-        <Bladder parts={parts} />
-      </Organ>
-      <Vessels parts={parts} />
+      <group visible={layers.organs}>
+        <Organ id="brain" onPick={onPick}>
+          <PartMesh part={parts.brain} material={brain} />
+        </Organ>
+        <Organ id="lungs" onPick={onPick}>
+          <Lungs parts={parts} />
+        </Organ>
+        <Organ id="heart" onPick={onPick}>
+          <Heart parts={parts} />
+        </Organ>
+        <Organ id="liver" onPick={onPick}>
+          <Liver parts={parts} />
+        </Organ>
+        <Organ id="stomach" onPick={onPick}>
+          <Stomach />
+        </Organ>
+        <Organ id="spleen" onPick={onPick}>
+          <Spleen parts={parts} />
+        </Organ>
+        <Organ id="pancreas" onPick={onPick}>
+          <Pancreas parts={parts} />
+        </Organ>
+        <Organ id="kidneys" onPick={onPick}>
+          <Kidneys parts={parts} />
+        </Organ>
+        <Organ id="intestines" onPick={onPick}>
+          <Intestines parts={parts} />
+        </Organ>
+        <Organ id="bladder" onPick={onPick}>
+          <Bladder parts={parts} />
+        </Organ>
+      </group>
+      <group visible={layers.vessels}>
+        <Circulation parts={parts} />
+      </group>
       <Hologram parts={parts} />
     </group>
   )

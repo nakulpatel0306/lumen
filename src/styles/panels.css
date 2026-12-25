@@ -399,8 +399,9 @@
 .flow-legend {
   position: absolute;
   z-index: 3;
-  top: calc(var(--top-h) + 4px);
-  left: calc(var(--rail-w) + var(--gap) * 2);
+  top: auto;
+  bottom: calc(var(--monitor-h) + var(--gap) * 2);
+  right: calc(var(--gap) * 2);
   display: grid;
   gap: 6px;
   padding: 10px 14px;
@@ -674,7 +675,9 @@
     transform: none;
   }
   .flow-legend {
-    top: var(--gap);
+    top: 64px;
+    bottom: auto;
+    right: auto;
     left: var(--gap);
   }
 }

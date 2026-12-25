@@ -261,10 +261,121 @@
   touch-action: none;
 }
 
+.viewbar {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  top: calc(var(--top-h) + 4px);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px;
+  border-radius: 999px;
+  animation: rise 0.6s 0.4s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+/* Corner brackets don't sit well on a pill. */
+.viewbar::before,
+.viewbar::after {
+  display: none;
+}
+
+.viewbar__group {
+  display: flex;
+  gap: 2px;
+}
+
+.viewbar button {
+  border: 0;
+  background: none;
+  padding: 6px 11px;
+  border-radius: 999px;
+  color: var(--text-2);
+  font-size: var(--step--1);
+  font-weight: 550;
+  white-space: nowrap;
+  transition: color 0.15s, background 0.15s;
+}
+
+.viewbar button:hover {
+  color: var(--text);
+  background: var(--glass-raise);
+}
+
+.viewbar button[aria-pressed='true'] {
+  color: var(--holo);
+  background: var(--holo-soft);
+}
+
+.viewbar button[aria-pressed='false'] {
+  color: var(--text-3);
+}
+
+.viewbar__icon {
+  display: grid;
+  place-items: center;
+  padding: 6px 8px !important;
+}
+
+.viewbar__rule {
+  width: 1px;
+  align-self: stretch;
+  margin: 4px 2px;
+  background: var(--line);
+}
+
+/* With the side panel open, centre the toolbar in the space left between the panels. */
+.app--side .viewbar {
+  left: calc(50% + (var(--rail-w) - var(--side-w)) / 2);
+  gap: 2px;
+}
+
+.app--side .viewbar button {
+  padding: 6px 8px;
+}
+
+.app--side .flow-legend {
+  right: calc(var(--side-w) + var(--gap) * 2);
+}
+
+@keyframes hint {
+  0%,
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 8px);
+  }
+}
+
+.vessel-tag {
+  display: block;
+  transform: translate(10px, -50%);
+  padding: 4px 10px 5px;
+  white-space: nowrap;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: rgba(6, 12, 22, 0.86);
+  color: var(--text);
+  font-size: var(--step--1);
+  font-weight: 550;
+  pointer-events: none;
+}
+
 .stage__hint {
   position: absolute;
   left: 50%;
-  top: calc(var(--top-h) + 2px);
+  top: calc(var(--top-h) + 52px);
+  /* Shown long enough to read once, then it gets out of the way of the head. */
+  animation: hint 9s 1s ease forwards;
   transform: translateX(-50%);
   white-space: nowrap;
   color: var(--text-3);
@@ -442,5 +553,10 @@
   }
   .stage__hint {
     display: none;
+  }
+  .viewbar {
+    top: 10px;
+    max-width: calc(100% - 20px);
+    overflow-x: auto;
   }
 }

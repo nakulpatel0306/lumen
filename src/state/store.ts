@@ -7,6 +7,9 @@ import type { Readout } from '../sim/types'
 export type Mode = 'explore' | 'protocols' | 'quiz'
 export type View = 'tissue' | 'flow'
 export type Tab = 'details' | 'tutor'
+export type Layer = 'skin' | 'skeleton' | 'organs' | 'vessels'
+/** A side to swing to, or a 45° step clockwise or counter-clockwise seen from above. */
+export type Facing = 'front' | 'left' | 'back' | 'right' | 'cw' | 'ccw'
 
 interface UiState {
   mode: Mode
@@ -15,6 +18,13 @@ interface UiState {
   hovered: OrganId | null
   protocolId: string | null
   tab: Tab
+  /** The named vessel under the pointer and where it was hit, in world space. */
+  vessel: { name: string; point: [number, number, number] } | null
+  layers: Record<Layer, boolean>
+  /** Turntable: the camera orbits slowly until someone takes the controls. */
+  spin: boolean
+  /** A one-off request to turn the camera; the id makes repeats count. */
+  facing: { side: Facing; id: number } | null
   /** A question queued for the tutor from elsewhere in the UI. */
   pendingQuestion: { id: number; text: string } | null
 
@@ -32,6 +42,10 @@ interface UiState {
   hover: (id: OrganId | null) => void
   startProtocol: (id: string | null) => void
   setTab: (tab: Tab) => void
+  hoverVessel: (vessel: UiState['vessel']) => void
+  toggleLayer: (layer: Layer) => void
+  setSpin: (spin: boolean) => void
+  face: (side: Facing) => void
   ask: (text: string) => void
   sync: () => void
 }
@@ -43,6 +57,10 @@ export const useUi = create<UiState>((set) => ({
   hovered: null,
   protocolId: null,
   tab: 'details',
+  vessel: null,
+  layers: { skin: true, skeleton: true, organs: true, vessels: true },
+  spin: true,
+  facing: null,
   pendingQuestion: null,
 
   readout: runtime.current,
@@ -64,6 +82,10 @@ export const useUi = create<UiState>((set) => ({
     useUi.getState().sync()
   },
   setTab: (tab) => set({ tab }),
+  hoverVessel: (vessel) => set({ vessel }),
+  toggleLayer: (layer) => set((s) => ({ layers: { ...s.layers, [layer]: !s.layers[layer] }, vessel: null, hovered: null })),
+  setSpin: (spin) => set({ spin }),
+  face: (side) => set({ facing: { side, id: Date.now() }, spin: false }),
   ask: (text) => set({ tab: 'tutor', pendingQuestion: { id: Date.now(), text } }),
   sync: () =>
     set({
