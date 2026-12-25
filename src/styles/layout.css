@@ -372,12 +372,11 @@
 
 .stage__hint {
   position: absolute;
-  left: 50%;
-  top: calc(var(--top-h) + 52px);
-  /* Shown long enough to read once, then it gets out of the way of the head. */
+  /* Tucked into the corner beside the rail, clear of the body, and shown long enough to read once. */
+  left: calc(var(--rail-w) + var(--gap) * 2);
+  bottom: calc(var(--monitor-h) + var(--gap) * 2);
+  max-width: 240px;
   animation: hint 9s 1s ease forwards;
-  transform: translateX(-50%);
-  white-space: nowrap;
   color: var(--text-3);
   font-size: var(--step--1);
   pointer-events: none;

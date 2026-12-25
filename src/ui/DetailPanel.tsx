@@ -1,4 +1,5 @@
 import { ORGAN_BY_ID, type Metric } from '../body/organs'
+import { CONDITION_BY_ID } from '../sim/conditions'
 import { GRADE_LABEL, protocolById, pubmedUrl, type Protocol } from '../sim/protocols'
 import { runtime } from '../sim/runtime'
 import { useUi } from '../state/store'
@@ -138,11 +139,59 @@ function LabDetail({ protocol, onAsk }: { protocol: Protocol; onAsk: (q: string)
   )
 }
 
+function ConditionDetail({ onAsk }: { onAsk: (q: string) => void }) {
+  const id = useUi((s) => s.condition)!
+  const severity = useUi((s) => s.illness[id] ?? 0)
+  const alerts = useUi((s) => s.readout.alerts)
+  const c = CONDITION_BY_ID[id]
+  return (
+    <article className="detail">
+      <header className="detail__head">
+        <h2>{c.name}</h2>
+        <p className="detail__sub">{c.group}</p>
+      </header>
+      <p className="detail__about">{c.blurb}</p>
+      <h3>Mechanism</h3>
+      <p className="detail__about">{c.mechanism}</p>
+      <h3>What to watch</h3>
+      <ul className="lab-points">
+        {c.watch.map((w) => (
+          <li key={w}>{w}</li>
+        ))}
+      </ul>
+      {severity > 0 ? (
+        <>
+          <h3>On the monitor now</h3>
+          {alerts.length > 0 ? (
+            <ul className="lab-points">
+              {alerts.map((a) => (
+                <li key={a.label}>
+                  <strong>{a.label}.</strong> {a.detail}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="detail__about">Still compensated: nothing has crossed an alarm threshold yet.</p>
+          )}
+          <p className="detail__about detail__fine">At its worst, {c.severityNote.charAt(0).toLowerCase() + c.severityNote.slice(1)}</p>
+        </>
+      ) : (
+        <p className="detail__about detail__fine">Pick a severity to run it on the body.</p>
+      )}
+      <button className="button" onClick={() => onAsk(`Explain how ${c.name.toLowerCase()} is producing the numbers on the monitor right now.`)}>
+        Explain what's happening now
+      </button>
+    </article>
+  )
+}
+
 export function DetailPanel({ onAsk }: { onAsk: (q: string) => void }) {
   const selected = useUi((s) => s.selected)
+  const condition = useUi((s) => s.condition)
   const protocolId = useUi((s) => s.protocolId)
   const protocol = protocolId ? protocolById(protocolId) : undefined
   if (selected) return <OrganDetail onAsk={onAsk} />
+  if (condition) return <ConditionDetail onAsk={onAsk} />
   if (protocol) return <LabDetail protocol={protocol} onAsk={onAsk} />
   return null
 }

@@ -2,9 +2,10 @@ import { create } from 'zustand'
 import type { OrganId } from '../body/organs'
 import { protocolById, type Keyframe } from '../sim/protocols'
 import { runtime } from '../sim/runtime'
+import type { ConditionId, Illness } from '../sim/conditions'
 import type { Readout } from '../sim/types'
 
-export type Mode = 'explore' | 'protocols' | 'quiz'
+export type Mode = 'explore' | 'clinical' | 'protocols' | 'quiz'
 export type View = 'tissue' | 'flow'
 export type Tab = 'details' | 'tutor'
 export type Layer = 'skin' | 'skeleton' | 'organs' | 'vessels'
@@ -17,6 +18,9 @@ interface UiState {
   selected: OrganId | null
   hovered: OrganId | null
   protocolId: string | null
+  /** The condition whose notes are open in the side panel. */
+  condition: ConditionId | null
+  illness: Illness
   tab: Tab
   /** The named vessel under the pointer and where it was hit, in world space. */
   vessel: { name: string; point: [number, number, number] } | null
@@ -39,6 +43,7 @@ interface UiState {
   setMode: (mode: Mode) => void
   setView: (view: View) => void
   select: (id: OrganId | null) => void
+  selectCondition: (id: ConditionId | null) => void
   hover: (id: OrganId | null) => void
   startProtocol: (id: string | null) => void
   setTab: (tab: Tab) => void
@@ -56,6 +61,8 @@ export const useUi = create<UiState>((set) => ({
   selected: null,
   hovered: null,
   protocolId: null,
+  condition: null,
+  illness: {},
   tab: 'details',
   vessel: null,
   layers: { skin: true, skeleton: true, organs: true, vessels: true },
@@ -72,7 +79,8 @@ export const useUi = create<UiState>((set) => ({
 
   setMode: (mode) => set({ mode }),
   setView: (view) => set({ view }),
-  select: (selected) => set({ selected }),
+  select: (selected) => set({ selected, condition: null }),
+  selectCondition: (condition) => set({ condition, selected: null, tab: 'details' }),
   hover: (hovered) => set({ hovered }),
   startProtocol: (protocolId) => {
     const protocol = protocolId ? protocolById(protocolId) : undefined
@@ -95,5 +103,6 @@ export const useUi = create<UiState>((set) => ({
       finished: runtime.playback?.finished ?? false,
       speed: runtime.speed,
       simTime: runtime.state.t,
+      illness: runtime.inputs.illness,
     }),
 }))

@@ -564,3 +564,82 @@ input[type='range']::-moz-range-thumb {
   background: rgba(255, 107, 133, 0.12);
   color: #ffb3c1;
 }
+
+.clinical {
+  display: grid;
+  gap: var(--rail-section);
+}
+
+.condition-list {
+  list-style: none;
+  margin: 0 -10px;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.condition__name {
+  width: 100%;
+  border: 0;
+  background: none;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  text-align: left;
+  color: var(--text-2);
+  font-size: var(--step-0);
+}
+
+.condition__name:hover {
+  background: var(--glass-raise);
+  color: var(--text);
+}
+
+.condition__name[aria-pressed='true'] {
+  background: var(--holo-soft);
+  color: var(--holo);
+}
+
+.condition--on .condition__name {
+  color: var(--text);
+  font-weight: 550;
+}
+
+.condition--on .condition__name small {
+  color: #f3c46b;
+  font-size: var(--step--1);
+  font-weight: 500;
+}
+
+.condition__severity {
+  display: flex;
+  gap: 2px;
+  margin: 4px 0 10px 10px;
+}
+
+.condition__severity button {
+  flex: 1;
+  padding: 6px 2px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: none;
+  color: var(--text-3);
+  font-size: 0.78rem;
+}
+
+.condition__severity button:hover {
+  color: var(--text);
+}
+
+.condition__severity button[aria-pressed='true'] {
+  border-color: #f3c46b;
+  color: #f3c46b;
+  background: rgba(243, 196, 107, 0.1);
+}
+
+.rail-clear {
+  justify-self: start;
+}

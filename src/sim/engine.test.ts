@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { advance, applyDose, DEFAULT_PROFILE, hrMax, initialState, readout, RESTING_INPUTS } from './engine'
 import { barometricPressure, saturation } from './gas'
+import type { ConditionId } from './conditions'
 import type { Inputs } from './types'
 
 const p = DEFAULT_PROFILE
@@ -163,5 +164,73 @@ describe('hyperventilation before a hold', () => {
     expect(hold.r.breathUrge).toBeLessThan(0.2)
     const plain = run(at({ breathing: 'hold' }), 110)
     expect(plain.r.breathUrge).toBeGreaterThan(hold.r.breathUrge)
+  })
+})
+
+describe('illness and injury', () => {
+  const ill = (id: ConditionId, severity: number) => at({ illness: { [id]: severity } })
+
+  test('haemorrhage is compensated until it is not', () => {
+    // A fit young adult holds a normal pressure through a class II bleed.
+    const mild = run(ill('haemorrhage', 0.3), 600)
+    expect(mild.r.sbp).toBeGreaterThan(100)
+    expect(mild.r.hr).toBeGreaterThan(p.restingHr + 10)
+
+    const severe = run(ill('haemorrhage', 1), 600)
+    expect(severe.r.sbp).toBeLessThan(85)
+    expect(severe.r.shockIndex).toBeGreaterThan(0.9)
+    expect(severe.r.hb).toBeLessThan(9)
+    expect(severe.r.lactate).toBeGreaterThan(4)
+  })
+
+  test('sepsis is warm shock: pressure falls while output rises', () => {
+    const s = run(ill('sepsis', 1), 1800)
+    expect(s.r.coreTemp).toBeGreaterThan(38.5)
+    expect(s.r.co).toBeGreaterThan(5.5)
+    expect(s.r.dbp).toBeLessThan(60)
+    expect(s.r.lactate).toBeGreaterThan(2)
+    expect(s.r.alerts.some((a) => a.level === 'critical')).toBe(true)
+  })
+
+  test('a pneumonic shunt does not respond to breathing harder', () => {
+    const quiet = run(ill('pneumonia', 1), 900)
+    expect(quiet.r.spo2).toBeLessThan(90)
+    // Blowing off CO2 cannot oxygenate blood that bypasses the alveoli.
+    const harder = run(at({ illness: { pneumonia: 1 }, breathing: 'hyper' }), 900)
+    expect(harder.r.paco2).toBeLessThan(quiet.r.paco2)
+    expect(harder.r.spo2 - quiet.r.spo2).toBeLessThan(6)
+  })
+
+  test('a severe asthma attack tires into CO2 retention', () => {
+    const s = run(ill('asthma', 1), 1200)
+    expect(s.r.ve).toBeLessThan(18)
+    expect(s.r.paco2).toBeGreaterThan(48)
+    expect(s.r.alerts.some((a) => a.label === 'CO₂ retention')).toBe(true)
+  })
+
+  test('an embolism wastes ventilation as dead space', () => {
+    const s = run(ill('pulmonary-embolism', 1), 900)
+    expect(s.r.ve).toBeGreaterThan(14)
+    expect(s.r.spo2).toBeLessThan(92)
+  })
+
+  test('anaemia starves delivery with a perfectly normal saturation', () => {
+    const s = run(ill('anaemia', 1), 1800)
+    expect(s.r.spo2).toBeGreaterThan(95)
+    expect(s.r.hb).toBeLessThan(8)
+    // Output climbs to compensate, but delivery still falls well short.
+    expect(s.r.do2).toBeLessThan(run(rest, 1800).r.do2 * 0.75)
+    expect(s.r.hr).toBeGreaterThan(p.restingHr + 8)
+  })
+
+  test('illness and exercise compete for the same reserve', () => {
+    const wellRun = run(at({ intensity: 0.6 }), 600)
+    const illRun = run(at({ intensity: 0.6, illness: { 'heart-failure': 0.7 } }), 600)
+    expect(illRun.r.co).toBeLessThan(wellRun.r.co)
+    expect(illRun.r.lactate).toBeGreaterThan(wellRun.r.lactate)
+  })
+
+  test('a healthy body raises no alerts', () => {
+    expect(run(rest, 600).r.alerts).toHaveLength(0)
   })
 })

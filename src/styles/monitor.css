@@ -145,3 +145,50 @@
     font-size: 1.6rem;
   }
 }
+
+.monitor__alerts {
+  position: absolute;
+  top: -34px;
+  left: 0;
+  display: flex;
+  gap: 8px;
+}
+
+.alert {
+  padding: 5px 11px 6px;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  background: rgba(8, 10, 18, 0.9);
+  font-size: var(--step--1);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.alert--warn {
+  color: #f3c46b;
+}
+
+.alert--critical {
+  color: #ff8b8b;
+  animation: alert-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes alert-pulse {
+  50% {
+    background: rgba(90, 20, 28, 0.9);
+  }
+}
+
+.numeric--warn {
+  color: #f3c46b;
+}
+
+.numeric--critical {
+  color: #ff8b8b;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .alert--critical {
+    animation: none;
+  }
+}

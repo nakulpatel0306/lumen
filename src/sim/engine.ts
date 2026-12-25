@@ -1,5 +1,6 @@
 import { alveolarO2, bloodPh, oxygenContent, saturation } from './gas'
-import type { Dose, Flows, Inputs, Profile, Readout, State } from './types'
+import { levers } from './conditions'
+import type { Alert, Dose, Flows, Inputs, Profile, Readout, State } from './types'
 
 // A lumped, whole-body model of the acute responses to exercise, heat, cold,
 // altitude, breath-holding, caffeine and alcohol. Every variable chases a
@@ -21,6 +22,7 @@ export const RESTING_INPUTS: Inputs = {
   surroundings: { kind: 'air', tempC: 22 },
   breathing: 'normal',
   acclimatized: false,
+  illness: {},
 }
 
 const STEP_S = 0.25
@@ -129,6 +131,7 @@ function step(s: State, inputs: Inputs, p: Profile, dt: number): State {
   const env = inputs.surroundings
   const lt = lactateThreshold(p)
   const excess = pos((I - lt) / (1 - lt))
+  const ill = levers(inputs.illness)
 
   // Skin chases the surroundings; water pulls heat ~25x faster than air.
   n.prevSkinTemp = s.skinTemp
@@ -148,16 +151,18 @@ function step(s: State, inputs: Inputs, p: Profile, dt: number): State {
 
   const heatDrive = 0.001 * pos(n.skinTemp - 37) / 3
   const coldDrive = -0.00005 * pos(30 - n.skinTemp)
-  n.coreTemp = approach(s.coreTemp, 37 + 1.6 * I, 900, dt) + (heatDrive + coldDrive) * dt
+  n.coreTemp = approach(s.coreTemp, 37 + 1.6 * I + ill.fever, 900, dt) + (heatDrive + coldDrive) * dt
 
   const holding = isHold(inputs)
   n.holdSeconds = holding ? s.holdSeconds + dt : 0
 
   const shiver = 3 * pos(28 - n.skinTemp) / 15 + 2 * n.coldShock
-  const vo2Target = 3.5 + I * (p.vo2max - 3.5) + shiver
+  const vo2Target = (3.5 * ill.metabolism) + I * (p.vo2max - 3.5) + shiver
   n.vo2 = approach(s.vo2, vo2Target, vo2Target > s.vo2 ? 30 : 60, dt)
 
-  const lactateTarget = 1 + 12 * Math.pow(excess, 2.2)
+  // Tissue that cannot get the oxygen it needs makes lactate whatever the
+  // effort is, so illness adds to the exercise target rather than replacing it.
+  const lactateTarget = 1 + 12 * Math.pow(excess, 2.2) + 9 * ill.anaerobic
   n.lactate = approach(s.lactate, lactateTarget, lactateTarget > s.lactate ? 60 : 600, dt)
 
   // Ventilation: metabolic demand, plus the extra drive from lactate, hypoxia
@@ -166,13 +171,16 @@ function step(s: State, inputs: Inputs, p: Profile, dt: number): State {
   const metabolicVe = vo2L * 25 * (1 + 0.6 * Math.pow(excess, 1.5))
   const hypoxicGain = inputs.acclimatized ? 0.07 : 0.03
   const hypoxicFactor = Math.min(3.2, 1 + hypoxicGain * pos(96 - s.spo2))
-  const veTarget = vo2L * 25 * (1 + Math.pow(excess, 1.5)) * hypoxicFactor + 35 * n.coldShock
+  const veTarget = vo2L * 25 * (1 + Math.pow(excess, 1.5)) * hypoxicFactor + 35 * n.coldShock + ill.airHunger
   if (holding) {
     n.ve = 0
     n.rr = 0
     n.vt = 0
   } else {
-    n.ve = approach(s.ve, inputs.breathing === 'hyper' ? veTarget * 3.5 : veTarget, 8, dt)
+    // Narrowed airways cap what the chest can shift, however hard it tries:
+    // a healthy adult can voluntarily reach about 130 L/min.
+    const wanted = inputs.breathing === 'hyper' ? veTarget * 3.5 : veTarget
+    n.ve = approach(s.ve, Math.min(wanted, 130 * ill.airflow), 8, dt)
     if (inputs.breathing === 'box') {
       n.rr = BOX_BREATHING_RR
       n.vt = n.ve / n.rr
@@ -183,7 +191,9 @@ function step(s: State, inputs: Inputs, p: Profile, dt: number): State {
   }
 
   // CO2 clears in proportion to ventilation, so PaCO2 tracks demand over supply.
-  const paco2Target = holding ? 80 : clamp((40 * metabolicVe) / Math.max(n.ve, 0.5), 12, 80)
+  // Dead space is ventilation that never meets blood, so it clears no CO2.
+  const effectiveVe = n.ve * ill.deadSpace
+  const paco2Target = holding ? 80 : clamp((40 * metabolicVe) / Math.max(effectiveVe, 0.5), 12, 95)
   const paco2Tau = holding ? 300 : paco2Target > s.paco2 ? 60 : 45
   n.paco2 = approach(s.paco2, paco2Target, paco2Tau, dt)
 
@@ -193,9 +203,15 @@ function step(s: State, inputs: Inputs, p: Profile, dt: number): State {
   const holdDebt = debtRate * (n.holdSeconds / 60) * (n.vo2 / 3.5)
   const aaGradient = 6 + 8 * I
   const pao2Target = Math.max(15, alveolarO2(inputs.altitudeM, n.paco2) - holdDebt - aaGradient)
-  n.pao2 = approach(s.pao2, pao2Target, 5, dt)
   const ph = bloodPh(n.paco2, bicarbonate(n.paco2, n.lactate, inputs.acclimatized))
-  n.spo2 = approach(s.spo2, saturation(n.pao2, ph, n.paco2, n.coreTemp), 6, dt)
+  // Blood that bypasses ventilated alveoli still arrives venous, so it mixes
+  // down the arterial saturation. Breathing harder cannot fix it: that is what
+  // separates a shunt from every other cause of hypoxaemia.
+  const shunt = clamp(ill.shunt, 0, 0.6)
+  const endCapillary = saturation(pao2Target, ph, n.paco2, n.coreTemp)
+  const venous = Math.max(20, endCapillary - 28)
+  n.pao2 = approach(s.pao2, pao2Target * (1 - shunt) + 40 * shunt, 5, dt)
+  n.spo2 = approach(s.spo2, endCapillary * (1 - shunt) + venous * shunt, 6, dt)
 
   const rest = p.restingHr
   const peak = hrMax(p)
@@ -207,7 +223,14 @@ function step(s: State, inputs: Inputs, p: Profile, dt: number): State {
     45 * n.coldShock +
     0.9 * pos(96 - n.spo2) +
     120 * s.bac +
-    4 * s.dehydration
+    4 * s.dehydration +
+    // Too little haemoglobin leaves only cardiac output to make up delivery.
+    40 * pos(1 - ill.haemoglobin) +
+    // The baroreflex answers a falling pressure with rate.
+    90 * pos(1 - ill.volume) +
+    45 * pos(1 - ill.resistance) +
+    55 * pos(1 - ill.pump) +
+    8 * ill.fever
   if (inputs.breathing === 'box') hrTarget -= 4
   // The dive reflex: a held breath slows the heart within ~20 seconds.
   if (holding) hrTarget *= 1 - 0.18 * Math.min(1, n.holdSeconds / 20)
@@ -216,7 +239,8 @@ function step(s: State, inputs: Inputs, p: Profile, dt: number): State {
   n.hr = approach(s.hr, clamp(hrTarget, 35, peak), hrTarget > s.hr ? hrRiseTau : 40, dt)
 
   const heatSv = n.skinTemp > 36 ? 1 - 0.03 * (n.skinTemp - 36) : 1
-  const svTarget = restingSv(p) * (1 + 0.3 * Math.min(1, I / 0.45)) * (1 - 0.025 * s.dehydration) * heatSv
+  const svTarget =
+    restingSv(p) * (1 + 0.3 * Math.min(1, I / 0.45)) * (1 - 0.025 * s.dehydration) * heatSv * ill.pump * fillingFactor(ill.volume)
   n.sv = approach(s.sv, svTarget, 20, dt)
 
   const caff = caffeineMgPerL(s, p)
@@ -225,9 +249,19 @@ function step(s: State, inputs: Inputs, p: Profile, dt: number): State {
   const ageBp = 0.4 * pos(p.age - 30)
   const baseSbp = (p.sex === 'male' ? 117 : 110) + ageBp
   const baseDbp = (p.sex === 'male' ? 76 : 71) + ageBp * 0.5
-  const sbpTarget =
-    baseSbp + 62 * I + 28 * n.coldShock + 1.6 * caff + 0.2 * pos(90 - n.spo2) - 3 * warmSkin + 0.5 * coldSkin - 40 * s.bac
-  const dbpTarget = baseDbp - 5 * I + 14 * n.coldShock + 1.2 * caff - 2.5 * warmSkin + 0.4 * coldSkin - 20 * s.bac
+  // Pressure is flow times resistance, so both levers move it and the pulse
+  // pressure narrows when the problem is volume rather than tone.
+  const perfusion = ill.pump * fillingFactor(ill.volume)
+  // Diastolic pressure is what resistance holds up between beats; the pulse
+  // pressure on top of it is the stroke volume. Model them separately and a
+  // bleeding patient narrows their pulse pressure before anything else moves.
+  const dbpTarget =
+    (baseDbp - 5 * I + 14 * n.coldShock + 1.2 * caff - 2.5 * warmSkin + 0.4 * coldSkin - 20 * s.bac) *
+    Math.pow(ill.resistance, 0.8) *
+    Math.pow(perfusion, 0.8)
+  const pulsePressure =
+    (baseSbp - baseDbp + 67 * I + 14 * n.coldShock + 0.4 * caff - 20 * s.bac) * Math.pow(perfusion, 1.3)
+  const sbpTarget = dbpTarget + Math.max(12, pulsePressure)
   n.sbp = approach(s.sbp, sbpTarget, 15, dt)
   n.dbp = approach(s.dbp, dbpTarget, 15, dt)
 
@@ -253,6 +287,16 @@ function step(s: State, inputs: Inputs, p: Profile, dt: number): State {
   n.spleenVolume = approach(s.spleenVolume, spleenTarget, spleenTarget < s.spleenVolume ? 30 : 120, dt)
 
   return n
+}
+
+/**
+ * Losing volume costs little output at first because venous tone and the
+ * baroreflex take up the slack, then falls away steeply: the reason a young
+ * trauma patient looks well until they suddenly do not.
+ */
+function fillingFactor(volume: number) {
+  const lost = pos(1 - volume)
+  return clamp(1 - 0.35 * lost - 3.2 * Math.pow(pos(lost - 0.2), 1.6), 0.25, 1)
 }
 
 function isHold(inputs: Inputs) {
@@ -282,15 +326,19 @@ function urineRate(n: State, prev: State, intensity: number, caffeineMgPerL: num
 
 export function flows(s: State, inputs: Inputs): Flows {
   const I = clamp(inputs.intensity, 0, 1)
+  const ill = levers(inputs.illness)
   const co = (s.hr * s.sv) / 1000
   const brain = 0.75 * clamp(1 + 0.025 * (s.paco2 - 40), 0.6, 1.5) * (1 + 0.012 * pos(90 - s.spo2))
   const heart = (0.25 * (s.hr * s.sbp)) / (62 * 118)
-  const shared = renalShare(I) * heatShare(s.skinTemp)
+  // Shock shuts the kidneys and the gut down first to defend brain and heart.
+  const shared = renalShare(I) * heatShare(s.skinTemp) * clamp(ill.pump * ill.volume, 0.2, 1)
   const kidneys = 1.15 * shared * (1 - 0.04 * s.dehydration)
   const splanchnic = 1.45 * shared
   const coldSkin = s.skinTemp < 30 ? Math.max(0.15, 1 - (30 - s.skinTemp) / 15) : 1
   const skin =
-    0.35 * coldSkin + 1.6 * pos(s.coreTemp - 37.1) + 0.3 * pos(s.skinTemp - 34) + 0.6 * Math.min(1, s.bac / 0.05)
+    (0.35 * coldSkin + 1.6 * pos(s.coreTemp - 37.1) + 0.3 * pos(s.skinTemp - 34) + 0.6 * Math.min(1, s.bac / 0.05)) *
+    // Vasodilation floods the skin; blood loss empties it.
+    clamp(2 - ill.resistance, 0.25, 2.2)
   const other = 0.45
   const muscle = Math.max(0.5, co - (brain + heart + kidneys + splanchnic + skin + other))
   return { brain, heart, kidneys, splanchnic, skin, muscle, other }
@@ -300,7 +348,8 @@ export function readout(s: State, inputs: Inputs, p: Profile): Readout {
   const I = clamp(inputs.intensity, 0, 1)
   const co = (s.hr * s.sv) / 1000
   const ph = bloodPh(s.paco2, bicarbonate(s.paco2, s.lactate, inputs.acclimatized))
-  const hb = (p.sex === 'male' ? 15 : 13.5) * (1 + 0.12 * (1 - s.spleenVolume))
+  const ill = levers(inputs.illness)
+  const hb = (p.sex === 'male' ? 15 : 13.5) * (1 + 0.12 * (1 - s.spleenVolume)) * ill.haemoglobin
   const cao2 = oxygenContent(hb, s.spo2, s.pao2)
   const f = flows(s, inputs)
   const renal = f.kidneys / 1.15
@@ -351,5 +400,35 @@ export function readout(s: State, inputs: Inputs, p: Profile): Readout {
     breathUrge: clamp((s.paco2 - 42) / 14, 0, 1),
     hrMax: peak,
     zone,
+    hb,
+    shockIndex: s.hr / Math.max(s.sbp, 40),
+    alerts: alerts(s, co * cao2 * 10),
   }
+}
+
+/** The warnings a bedside monitor would raise, worst first. */
+function alerts(s: State, do2: number): Alert[] {
+  const out: Alert[] = []
+  const add = (level: Alert['level'], label: string, detail: string) => out.push({ level, label, detail })
+  const shock = s.hr / Math.max(s.sbp, 40)
+
+  if (s.spo2 < 85) add('critical', 'Severe hypoxaemia', 'Oxygen saturation below 85%.')
+  else if (s.spo2 < 92) add('warn', 'Hypoxaemia', 'Oxygen saturation below 92%.')
+
+  if (s.sbp < 80) add('critical', 'Shock', 'Systolic pressure below 80 mmHg.')
+  else if (s.sbp < 95) add('warn', 'Hypotension', 'Systolic pressure below 95 mmHg.')
+  else if (shock > 0.9) add('warn', 'Shock index high', 'Heart rate has overtaken systolic pressure.')
+
+  if (s.lactate > 4) add('critical', 'Lactate over 4', 'Tissue is running out of oxygen.')
+  else if (s.lactate > 2) add('warn', 'Lactate rising', 'Supply is no longer meeting demand.')
+
+  if (s.paco2 > 55) add('critical', 'CO₂ retention', 'The chest is tiring: PaCO₂ is climbing.')
+  if (s.coreTemp > 39.5) add('critical', 'Hyperthermia', 'Core temperature above 39.5 °C.')
+  else if (s.coreTemp > 38) add('warn', 'Fever', 'Core temperature above 38 °C.')
+  else if (s.coreTemp < 35) add('critical', 'Hypothermia', 'Core temperature below 35 °C.')
+
+  if (do2 < 450) add('critical', 'Oxygen delivery critical', 'Below the level tissue can extract enough from.')
+  if (s.hr > 150) add('warn', 'Tachycardia', 'Heart rate above 150.')
+
+  return out.sort((a, b) => (a.level === b.level ? 0 : a.level === 'critical' ? -1 : 1))
 }

@@ -1,3 +1,5 @@
+import type { Illness } from './conditions'
+
 export type Sex = 'male' | 'female'
 
 export interface Profile {
@@ -26,7 +28,12 @@ export interface Inputs {
   breathing: Breathing
   /** Weeks at altitude shift blood chemistry; we only model the two ends. */
   acclimatized: boolean
+  /** Active conditions and how severe each one is, 0 to 1. */
+  illness: Illness
 }
+
+/** Illnesses and injuries layered on top of what the body is doing. */
+export type { Illness } from './conditions'
 
 export type Dose =
   | { kind: 'caffeine'; mg: number }
@@ -123,4 +130,16 @@ export interface Readout {
   breathUrge: number
   hrMax: number
   zone: number
+  /** Haemoglobin, g/dL, after any blood loss or anaemia. */
+  hb: number
+  /** Heart rate over systolic pressure: over 0.9 means the circulation is failing. */
+  shockIndex: number
+  /** Monitor warnings, worst first. */
+  alerts: Alert[]
+}
+
+export interface Alert {
+  level: 'warn' | 'critical'
+  label: string
+  detail: string
 }

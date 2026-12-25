@@ -4,6 +4,7 @@ import { ProfileDialog } from './ProfileDialog'
 
 const MODES: { id: Mode; label: string }[] = [
   { id: 'explore', label: 'Explore' },
+  { id: 'clinical', label: 'Clinical' },
   { id: 'protocols', label: 'Labs' },
   { id: 'quiz', label: 'Quiz' },
 ]
@@ -30,7 +31,8 @@ export function Header() {
               const ui = useUi.getState()
               ui.setMode(m.id)
               ui.select(null)
-              if (m.id === 'explore' && ui.protocolId) ui.startProtocol(null)
+              if (m.id !== 'clinical') ui.selectCondition(null)
+              if (m.id !== 'protocols' && ui.protocolId) ui.startProtocol(null)
             }}
           >
             {m.label}

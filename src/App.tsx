@@ -6,6 +6,7 @@ import { DetailPanel } from './ui/DetailPanel'
 import { Header } from './ui/Header'
 import { Monitor } from './ui/Monitor'
 import { Protocols } from './ui/Protocols'
+import { Clinical } from './ui/Clinical'
 import { Quiz } from './ui/Quiz'
 import { Explore } from './ui/Sandbox'
 import { StageOverlays } from './ui/Stage'
@@ -32,9 +33,12 @@ export default function App() {
   const selected = useUi((s) => s.selected)
   const protocolId = useUi((s) => s.protocolId)
   // The right panel stays out of the way until there's something to read in it.
-  const sideOpen = selected !== null || tab === 'tutor' || (mode === 'protocols' && protocolId !== null)
+  const condition = useUi((s) => s.condition)
+  const sideOpen = selected !== null || condition !== null || tab === 'tutor' || (mode === 'protocols' && protocolId !== null)
   const closeSide = () => {
-    useUi.getState().select(null)
+    const ui = useUi.getState()
+    ui.select(null)
+    ui.selectCondition(null)
     setTab('details')
   }
 
@@ -43,6 +47,7 @@ export default function App() {
       <Header />
       <aside className="rail panel" aria-label="Controls">
         {mode === 'explore' && <Explore />}
+        {mode === 'clinical' && <Clinical />}
         {mode === 'protocols' && <Protocols />}
         {mode === 'quiz' && <Quiz />}
       </aside>
@@ -60,7 +65,7 @@ export default function App() {
           <button role="tab" id="tab-tutor" aria-selected={tab === 'tutor'} aria-controls="panel-tutor" onClick={() => setTab('tutor')}>
             Tutor
           </button>
-          {(selected || tab === 'tutor') && (
+          {(selected || condition || tab === 'tutor') && (
             <button className="side__close" aria-label="Close panel" onClick={closeSide}>
               ×
             </button>
