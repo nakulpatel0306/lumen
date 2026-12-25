@@ -1,0 +1,248 @@
+.app {
+  display: grid;
+  height: 100vh;
+  grid-template-columns: 300px minmax(0, 1fr) 384px;
+  grid-template-rows: 58px minmax(0, 1fr) 156px;
+  grid-template-areas:
+    'top top top'
+    'rail stage side'
+    'monitor monitor monitor';
+}
+
+/* ---------------------------------------------------------------- top bar */
+
+.topbar {
+  grid-area: top;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 0 20px;
+  border-bottom: 1px solid var(--line);
+  background: var(--paper);
+}
+
+.brand {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 260px;
+}
+
+.brand__mark {
+  align-self: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fff 0 18%, transparent 19%), conic-gradient(from 200deg, var(--eosin), var(--haem), var(--eosin));
+}
+
+.brand__name {
+  font-size: var(--step-1);
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}
+
+.brand__tag {
+  color: var(--ink-3);
+  font-size: var(--step--1);
+}
+
+.modes {
+  display: flex;
+  gap: 4px;
+  margin: 0 auto;
+}
+
+.modes button {
+  border: 0;
+  background: none;
+  padding: 8px 14px;
+  border-radius: 999px;
+  color: var(--ink-2);
+  font-weight: 550;
+}
+
+.modes button:hover {
+  color: var(--ink);
+  background: var(--haem-soft);
+}
+
+.modes button[aria-current='page'] {
+  color: var(--paper);
+  background: var(--ink);
+}
+
+.topbar__end {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* ---------------------------------------------------------------- columns */
+
+.rail {
+  grid-area: rail;
+  overflow-y: auto;
+  border-right: 1px solid var(--line);
+  background: var(--paper);
+  scrollbar-width: thin;
+}
+
+.side {
+  grid-area: side;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-left: 1px solid var(--line);
+  background: var(--paper);
+}
+
+.side__tabs {
+  display: flex;
+  gap: 2px;
+  padding: 10px 16px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.side__tabs button {
+  border: 0;
+  background: none;
+  padding: 8px 12px 10px;
+  color: var(--ink-2);
+  font-weight: 550;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+}
+
+.side__tabs button[aria-selected='true'] {
+  color: var(--ink);
+  border-bottom-color: var(--eosin);
+}
+
+.side__panel {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.side__panel[hidden] {
+  display: none;
+}
+
+.side__panel--tutor {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* ---------------------------------------------------------------- stage */
+
+.stage {
+  grid-area: stage;
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 60% 70% at 50% 45%, #fafbff 0%, #f1f2f8 55%, var(--slide-deep) 100%);
+}
+
+/* The coverslip: a faint circular edge, as if looking down a microscope. */
+.stage::before {
+  content: '';
+  position: absolute;
+  inset: 4% auto auto 50%;
+  width: min(92%, 860px);
+  aspect-ratio: 1;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  border: 1px solid rgba(75, 58, 140, 0.08);
+  box-shadow: inset 0 0 120px rgba(217, 70, 122, 0.05);
+  pointer-events: none;
+}
+
+.stage canvas {
+  touch-action: none;
+}
+
+.stage__hint {
+  position: absolute;
+  right: 16px;
+  bottom: 12px;
+  color: var(--ink-3);
+  font-size: var(--step--1);
+  pointer-events: none;
+}
+
+.organ-tag {
+  display: grid;
+  gap: 1px;
+  padding: 6px 10px 7px;
+  min-width: max-content;
+  border-left: 2px solid var(--eosin);
+  background: rgba(251, 251, 254, 0.92);
+  box-shadow: var(--shadow);
+  border-radius: 0 var(--radius-s) var(--radius-s) 0;
+  transform: translateY(-50%);
+}
+
+.organ-tag__name {
+  font-weight: 650;
+}
+
+.organ-tag__role {
+  font-size: var(--step--1);
+  color: var(--ink-2);
+}
+
+/* ---------------------------------------------------------------- small screens */
+
+@media (max-width: 1180px) {
+  .app {
+    grid-template-columns: 280px minmax(0, 1fr) 340px;
+  }
+  .brand__tag {
+    display: none;
+  }
+  .brand {
+    min-width: 0;
+  }
+}
+
+@media (max-width: 900px) {
+  .app {
+    height: auto;
+    min-height: 100vh;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 62vh auto auto auto;
+    grid-template-areas: 'top' 'stage' 'monitor' 'rail' 'side';
+  }
+  .topbar {
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    padding: 10px 14px;
+  }
+  .modes {
+    order: 3;
+    margin: 0;
+    width: 100%;
+  }
+  .topbar__end {
+    margin-left: auto;
+  }
+  .rail,
+  .side {
+    border: 0;
+    border-top: 1px solid var(--line);
+    overflow: visible;
+  }
+  .side__panel {
+    overflow: visible;
+  }
+  .side__panel--tutor {
+    height: 70vh;
+  }
+  .stage__hint {
+    display: none;
+  }
+}
