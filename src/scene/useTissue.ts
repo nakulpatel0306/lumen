@@ -63,13 +63,15 @@ export function useTissue(
   const region = options.brainRegion
 
   useFrame((_, dt) => {
-    const { hovered, selected, hoveredBrain, brainRegion, view, mode } = useUi.getState()
+    const { hovered, selected, hoveredBrain, brainRegion, framePart, view, mode } = useUi.getState()
     const k = Math.min(1, dt * 8)
     const isHovered = region ? hoveredBrain === region : hovered === id
     // Deep structures sit behind the cortex, so picking one clears the way to it.
-    const dimmed = region
-      ? (brainRegion !== null && brainRegion !== region) || (selected !== null && selected !== 'brain' && selected !== 'skin')
-      : selected !== null && selected !== id && selected !== 'skin' && mode !== 'quiz'
+    const dimmed =
+      framePart !== null ||
+      (region
+        ? (brainRegion !== null && brainRegion !== region) || (selected !== null && selected !== 'brain' && selected !== 'skin')
+        : selected !== null && selected !== id && selected !== 'skin' && mode !== 'quiz')
 
     // The organ the current protocol step is about breathes gently.
     const focused = mode === 'protocols' && !selected && runtime.keyframe?.focus === id && !runtime.playback?.finished

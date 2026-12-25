@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import type { BrainRegionId } from './brain'
 import { BRAIN_REGIONS } from './brain'
+import type { FramePartId } from './frameParts'
 import type { OrganId } from './organs'
 import { STOMACH_AT } from './layout'
 import type { BodyModel, PartName } from '../scene/useBodyModel'
@@ -15,6 +16,9 @@ export interface Frames {
   organs: Partial<Record<OrganId, Frame>>
   brain: Partial<Record<BrainRegionId, Frame>>
 }
+
+/** The skeleton and muscle layer loads on its own, so it keeps its own bounds. */
+export type FrameBounds = Partial<Record<FramePartId, Frame>>
 
 /** Which model parts make up each organ. The stomach is drawn, not extracted. */
 const ORGAN_PARTS: Partial<Record<OrganId, PartName[]>> = {

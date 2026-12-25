@@ -19,10 +19,17 @@ organ and vital sign respond.
 
 ## Features
 
-- **Real anatomy.** Organs, trunk vessels, airways and skeleton come from the HuBMAP
-  Human Reference Atlas, expert-approved reference organs registered in one body. The
-  full atlas body is nearly 7 million triangles; Lumen keeps the parts it needs at about
-  470,000, compressed to 1.6 MB
+- **Real anatomy, male and female.** Organs, trunk vessels and airways come from the
+  HuBMAP Human Reference Atlas, expert-approved reference organs registered in one body.
+  Lumen ships both reference bodies, each with its own reproductive organs, and switching
+  patient sex loads the other one. Each full atlas body is nearly 7 million triangles;
+  Lumen keeps the parts it needs at under 500,000, compressed to under 2 MB
+- **The skeleton and the muscles.** Thirteen bone groups and nineteen muscle groups from
+  BodyParts3D, fitted onto the reference body limb by limb. Click any of them for what it
+  does and why it matters clinically: why the scaphoid is the fracture to worry about,
+  why a chest drain goes in above a rib, why C3, 4 and 5 keep the diaphragm alive
+- **Fifteen brain regions.** Lobes, deep structures, brainstem, cerebellum and the
+  ventricles, each with what it does and what a lesion there looks like
 - **The whole circulation.** The atlas stops at the trunk, so Lumen carries the arteries
   and veins on into the arms, legs, neck and head: about 40 named vessels on each side,
   from the subclavian and femoral arteries to the palmar arch, dorsalis pedis, cerebral
@@ -38,8 +45,14 @@ organ and vital sign respond.
 - **Organs that move with it.** The heart contracts on every beat, the lungs fill with
   each breath, the spleen squeezes during breath-holds, the bladder fills as the kidneys
   work, and a pulse wave runs out along the arteries, swelling each wall as it passes
+- **Clinical mode.** Nine conditions - sepsis, pneumonia, asthma, anaphylaxis,
+  haemorrhage, anaemia, heart failure, pulmonary embolism and dehydration - each at five
+  severities, driving the same engine through shunt fraction, dead space, filling,
+  contractility, resistance and haemoglobin. The monitor alarms the way a real one does,
+  so severe haemorrhage stays compensated with a narrow pulse pressure until it suddenly
+  does not
 - **Turn it, strip it.** Snap to front, left, back or right, step round 45° at a time, or
-  let it spin. Toggle skin, bones, organs and vessels on and off
+  let it spin. Toggle skin, bones, muscles, organs and vessels on and off
 - **Physiology labs.** Nine guided experiments grouped by system: steady-state and
   maximal exercise, cold water immersion and heat stress, paced breathing,
   hyperventilation and apnea, hypobaric hypoxia, and caffeine and ethanol
@@ -78,11 +91,14 @@ physiological even when the simulation is fast-forwarding a six-hour night out.
 
 ```
 .
-├── public/body.glb          # HRA anatomy, simplified and meshopt-compressed
-├── scripts/extract-body.ts  # Rebuilds body.glb from the HRA united male body
+├── public/body-male.glb     # HRA anatomy, simplified and meshopt-compressed
+├── public/body-female.glb   # The female reference body, same pipeline
+├── public/frame.glb         # BodyParts3D skeleton and muscles, fitted to the HRA frame
+├── scripts/extract-body.ts  # Rebuilds a body from an HRA united reference body
+├── scripts/extract-frame.ts # Rebuilds frame.glb from the BodyParts3D OBJ set
 └── src/
-    ├── sim/                 # Physiology engine, gas exchange, protocols, runtime clock
-    ├── body/                # Organ facts, layout, palette, vessel paths, the stomach
+    ├── sim/                 # Physiology engine, gas exchange, conditions, labs, clock
+    ├── body/                # Organ, brain, bone and muscle facts, palette, vessel paths
     ├── scene/               # The 3D bay: body, circulation, hologram, projector, camera
     ├── ui/                  # Panels, monitor, labs, view controls, quiz, tutor
     ├── tutor/               # Claude client and the live simulation snapshot
@@ -104,10 +120,20 @@ memory for the tab only; you can choose to remember it on your device.
 
 ## Credits
 
-Anatomy from the [HuBMAP Human Reference Atlas 3D Reference Object Library](https://humanatlas.io/3d-reference-library),
-licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The atlas has
-no stomach and no vessels beyond the trunk, so Lumen's stomach and peripheral vessels
-are drawn by hand.
+Organs, trunk vessels and both reference bodies from the
+[HuBMAP Human Reference Atlas 3D Reference Object Library](https://humanatlas.io/3d-reference-library),
+licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+Skeleton and muscles from [BodyParts3D](https://lifesciencedb.jp/bp3d/), © The Database
+Center for Life Science, licensed under
+[CC BY-SA 2.1 JP](https://creativecommons.org/licenses/by-sa/2.1/jp/).
+
+Two honest caveats. The atlas has no stomach and no vessels beyond the trunk, so Lumen's
+stomach and its 40 named vessels per side are traced by hand against the atlas's own skin
+and bones. BodyParts3D is a different person in a different pose, so its bones and muscles
+are *fitted* to the reference body - scaled to stature, anchored on the lumbar spine, then
+rotated limb by limb onto the landmarks the vessels were traced from - not anatomically
+registered to it. Both are right enough to learn from and wrong in the last millimetre.
 
 ## License
 

@@ -1,3 +1,4 @@
+import { FRAME_BY_ID } from '../body/frameParts'
 import { BRAIN_BY_ID } from '../body/brain'
 import { organFor, type Metric } from '../body/organs'
 import { CONDITION_BY_ID } from '../sim/conditions'
@@ -163,6 +164,28 @@ function BrainDetail({ onAsk }: { onAsk: (q: string) => void }) {
   )
 }
 
+function FrameDetail({ onAsk }: { onAsk: (q: string) => void }) {
+  const id = useUi((s) => s.framePart)!
+  const part = FRAME_BY_ID[id]
+  return (
+    <article className="detail">
+      <header className="detail__head">
+        <h2>{part.name}</h2>
+        <p className="detail__sub">{part.role}</p>
+      </header>
+      <p className="detail__about">{part.about}</p>
+      <h3>{part.kind === 'bone' ? 'Why it matters clinically' : 'Why it matters clinically'}</h3>
+      <p className="detail__about">{part.note}</p>
+      <button
+        className="button"
+        onClick={() => onAsk(`Teach me the ${part.name.toLowerCase()}: its attachments, what moves it, and what goes wrong with it.`)}
+      >
+        Ask the tutor
+      </button>
+    </article>
+  )
+}
+
 function ConditionDetail({ onAsk }: { onAsk: (q: string) => void }) {
   const id = useUi((s) => s.condition)!
   const severity = useUi((s) => s.illness[id] ?? 0)
@@ -213,10 +236,12 @@ export function DetailPanel({ onAsk }: { onAsk: (q: string) => void }) {
   const selected = useUi((s) => s.selected)
   const condition = useUi((s) => s.condition)
   const brainRegion = useUi((s) => s.brainRegion)
+  const framePart = useUi((s) => s.framePart)
   const protocolId = useUi((s) => s.protocolId)
   const protocol = protocolId ? protocolById(protocolId) : undefined
   if (selected) return <OrganDetail onAsk={onAsk} />
   if (brainRegion) return <BrainDetail onAsk={onAsk} />
+  if (framePart) return <FrameDetail onAsk={onAsk} />
   if (condition) return <ConditionDetail onAsk={onAsk} />
   if (protocol) return <LabDetail protocol={protocol} onAsk={onAsk} />
   return null

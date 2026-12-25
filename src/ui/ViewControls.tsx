@@ -10,6 +10,7 @@ const SIDES: { side: Facing; label: string }[] = [
 const LAYERS: { layer: Layer; label: string }[] = [
   { layer: 'skin', label: 'Skin' },
   { layer: 'skeleton', label: 'Bones' },
+  { layer: 'muscles', label: 'Muscles' },
   { layer: 'organs', label: 'Organs' },
   { layer: 'vessels', label: 'Vessels' },
 ]

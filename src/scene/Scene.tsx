@@ -2,6 +2,7 @@ import { CameraControls, Environment, Html, Lightformer, useProgress } from '@re
 import { Canvas, useFrame } from '@react-three/fiber'
 import { Bloom, EffectComposer, SMAA, Vignette } from '@react-three/postprocessing'
 import { Suspense, useEffect, useRef } from 'react'
+import { FRAME_BY_ID, type FramePartId } from '../body/frameParts'
 import { BRAIN_BY_ID, type BrainRegionId } from '../body/brain'
 import { organName, organRole, type OrganId } from '../body/organs'
 import { HOLO, VOID } from '../body/palette'
@@ -19,7 +20,9 @@ function CameraRig() {
   const controls = useRef<CameraControls>(null)
   const selected = useUi((s) => s.selected)
   const brainRegion = useUi((s) => s.brainRegion)
+  const framePart = useUi((s) => s.framePart)
   const frames = useUi((s) => s.frames)
+  const frameBounds = useUi((s) => s.frameBounds)
   const mode = useUi((s) => s.mode)
   const facing = useUi((s) => s.facing)
 
@@ -48,25 +51,31 @@ function CameraRig() {
 
   useFrame((_, dt) => {
     const c = controls.current
-    const { spin, selected, brainRegion } = useUi.getState()
-    if (c && spin && !selected && !brainRegion) c.azimuthAngle += TURNTABLE * dt
+    const { spin, selected, brainRegion, framePart } = useUi.getState()
+    if (c && spin && !selected && !brainRegion && !framePart) c.azimuthAngle += TURNTABLE * dt
   })
 
   useEffect(() => {
     const c = controls.current
     if (!c) return
-    if ((!selected && !brainRegion) || mode === 'quiz') {
+    if ((!selected && !brainRegion && !framePart) || mode === 'quiz') {
       c.setLookAt(...HOME.position, ...HOME.target, true)
       return
     }
-    const frame = brainRegion ? frames?.brain[brainRegion] : selected ? frames?.organs[selected] : undefined
+    const frame = brainRegion
+      ? frames?.brain[brainRegion]
+      : framePart
+        ? frameBounds[framePart]
+        : selected
+          ? frames?.organs[selected]
+          : undefined
     if (!frame) return
     const { center, radius } = frame
     const [x, y, z] = center
     const distance = Math.max(0.42, radius * 6.5)
     // Approach from the front and a little to the side so depth reads.
     c.setLookAt(x + distance * 0.32, y + distance * 0.12, z + distance, x, y, z, true)
-  }, [selected, brainRegion, mode, frames])
+  }, [selected, brainRegion, framePart, mode, frames, frameBounds])
 
   return <CameraControls ref={controls} makeDefault minDistance={0.2} maxDistance={6} smoothTime={0.5} dollySpeed={0.6} />
 }
@@ -77,7 +86,10 @@ function Callout() {
   const selected = useUi((s) => s.selected)
   const hoveredBrain = useUi((s) => s.hoveredBrain)
   const brainRegion = useUi((s) => s.brainRegion)
+  const hoveredFrame = useUi((s) => s.hoveredFrame)
+  const framePart = useUi((s) => s.framePart)
   const frames = useUi((s) => s.frames)
+  const frameBounds = useUi((s) => s.frameBounds)
   const sex = useUi((s) => s.sex)
   const mode = useUi((s) => s.mode)
   if (mode === 'quiz' || !frames) return null
@@ -85,15 +97,20 @@ function Callout() {
   const brainId = hoveredBrain ?? brainRegion
   const organId: OrganId | null = hovered ?? (selected !== 'skin' ? selected : null)
   // What the pointer is on wins over what is merely selected.
+  const frameId = hoveredFrame ?? framePart
   const target = hoveredBrain
     ? { frame: frames.brain[hoveredBrain], ...labelForBrain(hoveredBrain) }
-    : hovered
-      ? { frame: frames.organs[hovered], ...labelForOrgan(hovered, sex) }
-      : brainId
-        ? { frame: frames.brain[brainId], ...labelForBrain(brainId) }
-        : organId
-          ? { frame: frames.organs[organId], ...labelForOrgan(organId, sex) }
-          : null
+    : hoveredFrame
+      ? { frame: frameBounds[hoveredFrame], ...labelForFrame(hoveredFrame) }
+      : hovered
+        ? { frame: frames.organs[hovered], ...labelForOrgan(hovered, sex) }
+        : brainId
+          ? { frame: frames.brain[brainId], ...labelForBrain(brainId) }
+          : frameId
+            ? { frame: frameBounds[frameId], ...labelForFrame(frameId) }
+            : organId
+              ? { frame: frames.organs[organId], ...labelForOrgan(organId, sex) }
+              : null
   if (!target?.frame) return null
   return (
     <Html position={target.frame.center} zIndexRange={[20, 0]} pointerEvents="none">
@@ -112,6 +129,11 @@ function Callout() {
 function labelForBrain(id: BrainRegionId) {
   const region = BRAIN_BY_ID[id]
   return { name: region.name, role: region.role }
+}
+
+function labelForFrame(id: FramePartId) {
+  const part = FRAME_BY_ID[id]
+  return { name: part.name, role: part.role }
 }
 
 function labelForOrgan(id: OrganId, sex: Sex) {

@@ -12,6 +12,7 @@ import { runtime } from '../sim/runtime'
 import { atrialSqueeze, ventricularSqueeze } from '../sim/waveforms'
 import { useUi } from '../state/store'
 import { Circulation } from './Circulation'
+import { Frame } from './Frame'
 import { hologramMaterial, scanHeight } from './hologram'
 import { useBodyModel, type BodyModel, type Part } from './useBodyModel'
 import { useTissue } from './useTissue'
@@ -228,14 +229,12 @@ const CHILL = new THREE.Color('#c9f2ff')
 function Hologram({ parts, lift }: { parts: Record<string, Part>; lift: number }) {
   const layers = useUi((s) => s.layers)
   const skin = useMemo(() => hologramMaterial(HOLO, 0.75, 0.18), [])
-  const bone = useMemo(() => hologramMaterial('#bfe9ff', 0.32, 0), [])
+
   useFrame((state, dt) => {
     const t = state.clock.elapsedTime
     const scan = scanHeight(t) - lift
-    for (const m of [skin, bone]) {
-      m.uniforms.uTime.value = t
-      m.uniforms.uScan.value = scan
-    }
+    skin.uniforms.uTime.value = t
+    skin.uniforms.uScan.value = scan
     const r = runtime.current
     const rest = runtime.rest
     const flush = Math.min(1, Math.max(0, (r.flows.skin / rest.flows.skin - 1) / 5))
@@ -247,15 +246,11 @@ function Hologram({ parts, lift }: { parts: Record<string, Part>; lift: number }
     const { selected } = useUi.getState()
     const target = selected === 'skin' ? 1.6 : selected ? 0.4 : 1
     u.uOpacity.value += (target - u.uOpacity.value) * k
-    bone.uniforms.uOpacity.value += ((selected ? 0.35 : 0.8) - bone.uniforms.uOpacity.value) * k
   })
   return (
     <>
       <mesh visible={layers.skin} geometry={parts.skin.geometry} position={parts.skin.pivot} material={skin} raycast={ignoreRay} renderOrder={10} />
-      <group visible={layers.skeleton}>
-        <mesh geometry={parts.skeleton.geometry} position={parts.skeleton.pivot} material={bone} raycast={ignoreRay} renderOrder={9} />
-        <mesh geometry={parts.spinalCord.geometry} position={parts.spinalCord.pivot} material={bone} raycast={ignoreRay} renderOrder={9} />
-      </group>
+
     </>
   )
 }
@@ -305,6 +300,7 @@ export function Body({ onPick, onPickRegion }: { onPick: (id: OrganId) => void; 
       <group visible={layers.vessels}>
         <Circulation parts={parts} model={model} />
       </group>
+      <Frame model={model} />
       <Hologram parts={parts} lift={model.lift} />
     </group>
   )

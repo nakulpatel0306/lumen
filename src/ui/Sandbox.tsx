@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { BRAIN_DIVISIONS, BRAIN_REGIONS } from '../body/brain'
+import { BONE_GROUPS, FRAME_PARTS, MUSCLE_GROUPS, type FrameKind } from '../body/frameParts'
 import { organName, type OrganId } from '../body/organs'
 import { runtime } from '../sim/runtime'
 import type { Breathing, Surroundings } from '../sim/types'
@@ -84,6 +85,42 @@ function BrainIndex() {
                   <button aria-pressed={selected === r.id} onClick={() => selectBrain(selected === r.id ? null : r.id)}>
                     <span className="swatch" style={{ background: r.color }} aria-hidden="true" />
                     {r.name}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </nav>
+    </details>
+  )
+}
+
+/** Bones and muscles, each folded away: thirty-two parts would bury the organs. */
+function FrameIndex({ kind, label, groups }: { kind: FrameKind; label: string; groups: string[] }) {
+  const selected = useUi((s) => s.framePart)
+  const selectFrame = useUi((s) => s.selectFrame)
+  const layers = useUi((s) => s.layers)
+  const toggleLayer = useUi((s) => s.toggleLayer)
+  const layer = kind === 'bone' ? 'skeleton' : 'muscles'
+
+  return (
+    <details className="brain-index">
+      <summary>{label}</summary>
+      {!layers[layer] && (
+        <button className="rail-clear" onClick={() => toggleLayer(layer)}>
+          Show the {kind === 'bone' ? 'skeleton' : 'muscles'}
+        </button>
+      )}
+      <nav className="organ-index" aria-label={label}>
+        {groups.map((group) => (
+          <section key={group}>
+            <h3>{group}</h3>
+            <ul>
+              {FRAME_PARTS.filter((p) => p.kind === kind && p.group === group).map((p) => (
+                <li key={p.id}>
+                  <button aria-pressed={selected === p.id} onClick={() => selectFrame(selected === p.id ? null : p.id)}>
+                    {p.name}
                   </button>
                 </li>
               ))}
@@ -238,6 +275,8 @@ export function Explore() {
     <div className="rail-section">
       <OrganIndex />
       <BrainIndex />
+      <FrameIndex kind="bone" label="Bones" groups={BONE_GROUPS} />
+      <FrameIndex kind="muscle" label="Muscles" groups={MUSCLE_GROUPS} />
       <Conditions />
       <p className="rail-fine">
         A teaching model calibrated to a healthy adult, not a clinical tool. Anatomy from the{' '}
