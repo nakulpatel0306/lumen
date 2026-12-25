@@ -31,7 +31,7 @@ function Rich({ text }: { text: string }) {
 
 function KeyForm({ onSave }: { onSave: (key: string) => void }) {
   const [key, setKey] = useState('')
-  const [remember, setRemember] = useState(true)
+  const [remember, setRemember] = useState(false)
   const valid = key.trim().startsWith('sk-ant-')
   return (
     <form
@@ -68,7 +68,7 @@ function KeyForm({ onSave }: { onSave: (key: string) => void }) {
       </p>
       <label className="check">
         <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
-        Remember on this device
+        Remember on this device (otherwise it's forgotten when you close the tab)
       </label>
       <button className="button button--primary" type="submit" disabled={!valid}>
         Start the tutor

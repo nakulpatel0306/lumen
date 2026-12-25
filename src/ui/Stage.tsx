@@ -10,7 +10,7 @@ function Caption() {
   const mode = useUi((s) => s.mode)
   if (!protocolId || !keyframe || mode === 'quiz') return null
   return (
-    <div className="caption" key={finished ? 'done' : keyframe.t} role="status">
+    <div className="caption panel" key={finished ? 'done' : keyframe.t} role="status">
       <h3>{finished ? 'Protocol complete' : keyframe.title}</h3>
       <p>{finished ? 'Read the verdict on the right, or drag the chart to look back over the run.' : keyframe.body}</p>
     </div>
@@ -52,7 +52,7 @@ function BoxGuide() {
 
   if (!active) return null
   return (
-    <div className="box-guide" aria-live="off">
+    <div className="box-guide panel" aria-live="off">
       <svg width={SIDE + 20} height={SIDE + 20} aria-hidden="true">
         <rect x={10} y={10} width={SIDE} height={SIDE} rx={6} className="box-guide__track" />
         <circle ref={dot} r={8} cx={10} cy={SIDE + 10} className="box-guide__dot" />
@@ -72,7 +72,7 @@ function FlowLegend() {
   const view = useUi((s) => s.view)
   if (view !== 'flow') return null
   return (
-    <div className="flow-legend">
+    <div className="flow-legend panel">
       <span className="flow-legend__item">
         <i className="flow-legend__swatch flow-legend__swatch--more" />
         More blood than at rest

@@ -67,6 +67,9 @@ function Sweep({ trace, color, label }: { trace: Trace; color: string; label: st
       ctx.clearRect(x, 0, Math.min(GAP_PX + (nextX - x), width - x), height)
       if (nextX >= width) ctx.clearRect(0, 0, GAP_PX, height)
       ctx.strokeStyle = color
+      // Phosphor glow, like a real bedside monitor.
+      ctx.shadowColor = color
+      ctx.shadowBlur = 6
       ctx.lineWidth = 1.6
       ctx.lineJoin = 'round'
       ctx.beginPath()
@@ -123,7 +126,7 @@ export function Monitor() {
   const holding = r.holdSeconds > 0
 
   return (
-    <section className="monitor" aria-label="Vital signs monitor">
+    <section className="monitor panel" aria-label="Vital signs monitor">
       <div className="monitor__traces">
         <Sweep trace="ecg" color="#7ee2b4" label="II" />
         <Sweep trace="pleth" color="#8fd0ff" label="Pleth" />

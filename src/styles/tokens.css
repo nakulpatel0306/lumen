@@ -1,37 +1,48 @@
 :root {
-  --slide: #eef0f6;
-  --slide-deep: #e3e5ef;
-  --paper: #fbfbfe;
-  --ink: #2e2257;
-  --ink-2: #5d5585;
-  --ink-3: #8a84a8;
-  --line: #dcd9ea;
-  --line-strong: #c4bfdb;
-  --haem: #4b3a8c;
-  --haem-soft: #e7e3f6;
-  --eosin: #d9467a;
-  --eosin-soft: #fbe3ec;
-  --monitor: #18132e;
-  --monitor-line: #2c2550;
+  --void: #03060c;
+  --glass: rgba(8, 14, 26, 0.68);
+  --glass-strong: rgba(10, 17, 31, 0.9);
+  --glass-raise: rgba(127, 224, 255, 0.05);
+  --line: rgba(127, 224, 255, 0.13);
+  --line-strong: rgba(127, 224, 255, 0.28);
 
-  --strong: #2f7a58;
-  --promising: #4b3a8c;
-  --mixed: #9a6a12;
-  --hype: #c03a52;
+  --text: #e8eff8;
+  --text-2: #a7b6ca;
+  --text-3: #7b8ca5;
+
+  --holo: #7fe0ff;
+  --holo-soft: rgba(127, 224, 255, 0.11);
+  --holo-ink: #04141c;
+  --arterial: #ff3d63;
+  --arterial-soft: rgba(255, 61, 99, 0.14);
+  --venous: #5b7cff;
+
+  --strong: #4fd69c;
+  --promising: #a3b5ff;
+  --mixed: #ffc561;
+  --hype: #ff6b85;
 
   --radius-s: 6px;
   --radius-m: 10px;
-  --radius-l: 16px;
-  --shadow: 0 1px 2px rgba(46, 34, 87, 0.06), 0 8px 24px rgba(46, 34, 87, 0.07);
+  --radius-l: 14px;
+  --shadow: 0 18px 50px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  --blur: blur(18px) saturate(1.35);
 
   --font: 'Schibsted Grotesk Variable', system-ui, sans-serif;
+  --font-display: 'Oxanium Variable', 'Schibsted Grotesk Variable', sans-serif;
   --step--1: 0.8125rem;
   --step-0: 0.9375rem;
   --step-1: 1.125rem;
   --step-2: 1.4rem;
   --step-3: 1.9rem;
 
-  color-scheme: light;
+  --rail-w: 304px;
+  --side-w: 388px;
+  --monitor-h: 132px;
+  --gap: 14px;
+  --top-h: 64px;
+
+  color-scheme: dark;
 }
 
 *,
@@ -51,10 +62,9 @@ body {
   font-family: var(--font);
   font-size: var(--step-0);
   line-height: 1.5;
-  color: var(--ink);
-  background: var(--slide);
+  color: var(--text);
+  background: var(--void);
   -webkit-font-smoothing: antialiased;
-  font-feature-settings: 'tnum' 0;
 }
 
 h1,
@@ -62,8 +72,15 @@ h2,
 h3 {
   line-height: 1.2;
   margin: 0;
-  font-weight: 650;
+  font-weight: 600;
   letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+h2 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: 0;
 }
 
 p {
@@ -83,13 +100,22 @@ button {
 }
 
 a {
-  color: var(--haem);
+  color: var(--holo);
   text-underline-offset: 2px;
+  text-decoration-color: rgba(127, 224, 255, 0.4);
+}
+
+a:hover {
+  text-decoration-color: currentColor;
 }
 
 :focus-visible {
-  outline: 2px solid var(--eosin);
+  outline: 2px solid var(--holo);
   outline-offset: 2px;
+}
+
+::selection {
+  background: rgba(127, 224, 255, 0.3);
 }
 
 .visually-hidden {

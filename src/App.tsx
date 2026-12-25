@@ -32,7 +32,7 @@ export default function App() {
   return (
     <div className="app">
       <Header />
-      <aside className="rail" aria-label="Controls">
+      <aside className="rail panel" aria-label="Controls">
         {mode === 'explore' && <Sandbox />}
         {mode === 'protocols' && <Protocols />}
         {mode === 'quiz' && <Quiz />}
@@ -42,7 +42,7 @@ export default function App() {
         <StageOverlays />
         <p className="stage__hint">Drag to rotate. Scroll to zoom. Click an organ.</p>
       </main>
-      <aside className="side" aria-label="Details and tutor">
+      <aside className="side panel" aria-label="Details and tutor">
         <div className="side__tabs" role="tablist">
           <button role="tab" id="tab-details" aria-selected={tab === 'details'} aria-controls="panel-details" onClick={() => setTab('details')}>
             Details

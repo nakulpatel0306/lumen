@@ -2,8 +2,9 @@ import type Anthropic from '@anthropic-ai/sdk'
 import type { BetaMessageParam } from '@anthropic-ai/sdk/resources/beta/messages/messages'
 
 // The tutor runs entirely in the browser with the visitor's own API key, so
-// Lumen has no server and never sees the key. The key lives in localStorage
-// only if the visitor asks us to remember it.
+// Lumen has no server and never sees the key. By default the key lives only in
+// memory for this tab. The visitor can opt in to localStorage, but github.io
+// pages share an origin, so that's off unless they ask for it.
 
 const KEY_STORAGE = 'lumen.anthropicKey'
 const MODEL = 'claude-opus-5-5'

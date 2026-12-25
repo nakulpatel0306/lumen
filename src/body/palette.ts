@@ -1,27 +1,25 @@
-// Haematoxylin and eosin: the two stains on almost every histology slide.
-// Eosin turns cytoplasm and muscle pink; haematoxylin turns nuclei violet.
-// The interface borrows both, so arteries read eosin and veins haematoxylin.
+// The bay is dark so the hologram and the tissue carry the light. Tissue keeps
+// close-to-real colours; everything that is "instrument" glows in holo cyan,
+// and anything driven by the pulse glows arterial red.
 
-export const INK = '#2E2257'
-export const HAEMATOXYLIN = '#4B3A8C'
-export const EOSIN = '#D9467A'
-export const EOSIN_PALE = '#F4BFD2'
-export const SLIDE = '#EEF0F6'
+export const HOLO = '#7fe0ff'
+export const ARTERIAL = '#ff3d63'
+export const VENOUS = '#5b7cff'
+export const VOID = '#03060c'
 
 export const TISSUE = {
-  brain: '#E7A9BF',
-  heart: '#B8304F',
-  atria: '#C9466A',
-  lungs: '#F1B3C4',
-  airway: '#EFD7DF',
-  liver: '#8C3556',
-  stomach: '#E08AA3',
-  smallIntestine: '#EFA0B4',
-  largeIntestine: '#D47D98',
-  kidneys: '#A23A5F',
-  spleen: '#73305F',
-  pancreas: '#E7B88E',
-  bladder: '#EEC1CE',
-  artery: '#C72E55',
-  vein: '#7262BE',
+  brain: '#d9a3ac',
+  heart: '#a6263d',
+  lungs: '#e7a1ab',
+  airway: '#e9cfc8',
+  liver: '#74202f',
+  gallbladder: '#5d7f3c',
+  stomach: '#d98a8f',
+  spleen: '#5e1f3b',
+  pancreas: '#e3b07e',
+  smallIntestine: '#e8a29d',
+  colon: '#cf8b7b',
+  kidneys: '#8e2b37',
+  ureters: '#e7d6a1',
+  bladder: '#e6b6aa',
 } as const

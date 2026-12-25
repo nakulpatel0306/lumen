@@ -2,7 +2,7 @@ import { useFrame } from '@react-three/fiber'
 import { useMemo } from 'react'
 import * as THREE from 'three'
 import type { OrganId } from '../body/organs'
-import { EOSIN, HAEMATOXYLIN } from '../body/palette'
+import { ARTERIAL, HOLO } from '../body/palette'
 import { runtime } from '../sim/runtime'
 import type { Readout } from '../sim/types'
 import { useUi } from '../state/store'
@@ -28,9 +28,10 @@ export function perfusionRatio(id: OrganId, r: Readout, rest: Readout) {
   }
 }
 
-const GREY = new THREE.Color('#bdb8c9')
-const GLOW_UP = new THREE.Color(EOSIN)
-const GLOW_HOVER = new THREE.Color(HAEMATOXYLIN)
+// Starved tissue fades toward a cold slate; well-fed tissue glows arterial.
+const GREY = new THREE.Color('#2c3644')
+const GLOW_UP = new THREE.Color(ARTERIAL)
+const GLOW_HOVER = new THREE.Color(HOLO)
 
 /**
  * A wet-tissue material that reacts to hover, selection and, in flow view, to
@@ -47,7 +48,8 @@ export function useTissue(id: OrganId, color: string, options: { roughness?: num
         clearcoatRoughness: 0.3,
         sheen: options.sheen ?? 0.6,
         sheenRoughness: 0.5,
-        sheenColor: new THREE.Color('#ffd9e6'),
+        sheenColor: new THREE.Color('#ffd0dc'),
+        envMapIntensity: 1.2,
         transparent: true,
       }),
     [color, options.roughness, options.sheen],
@@ -61,17 +63,17 @@ export function useTissue(id: OrganId, color: string, options: { roughness?: num
 
     // The organ the current protocol step is about breathes gently.
     const focused = mode === 'protocols' && !selected && runtime.keyframe?.focus === id && !runtime.playback?.finished
-    let emissive = isHovered ? 0.28 : selected === id ? 0.12 : focused ? 0.16 + 0.1 * Math.sin(performance.now() / 260) : 0
+    let emissive = isHovered ? 0.14 : selected === id ? 0.03 : focused ? 0.12 + 0.1 * Math.sin(performance.now() / 260) : 0
     const tint = material.color.clone().copy(base)
     if (view === 'flow') {
       const ratio = perfusionRatio(id, runtime.current, runtime.rest)
       if (ratio < 1) tint.lerp(GREY, Math.min(1, (1 - ratio) * 1.3))
-      else emissive = Math.max(emissive, Math.min(0.85, (ratio - 1) * 0.45))
+      else emissive = Math.max(emissive, Math.min(1.4, (ratio - 1) * 0.7))
     }
     material.color.lerp(tint, k)
-    material.emissive.copy(isHovered ? GLOW_HOVER : GLOW_UP)
+    material.emissive.copy(isHovered || (focused && view !== 'flow') ? GLOW_HOVER : GLOW_UP)
     material.emissiveIntensity += (emissive - material.emissiveIntensity) * k
-    const opacity = dimmed ? 0.18 : 1
+    const opacity = dimmed ? 0.12 : 1
     material.opacity += (opacity - material.opacity) * k
     material.depthWrite = material.opacity > 0.95
   })

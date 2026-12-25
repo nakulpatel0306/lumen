@@ -44,8 +44,8 @@ function OrganDetail({ onAsk }: { onAsk: (q: string) => void }) {
   return (
     <article className="detail">
       <header className="detail__head">
-        <p className="detail__kicker">{organ.role}</p>
         <h2>{organ.name}</h2>
+        <p className="detail__sub">{organ.role}</p>
         <button className="link-button" onClick={() => useUi.getState().select(null)}>
           Close
         </button>
@@ -75,8 +75,8 @@ function Verdict({ protocol, onAsk }: { protocol: Protocol; onAsk: (q: string) =
   return (
     <article className="detail">
       <header className="detail__head">
-        <p className="detail__kicker">{protocol.tag}</p>
         <h2>{protocol.name}</h2>
+        <p className="detail__sub">{protocol.tag}</p>
       </header>
       <TraceChart key={protocol.id} protocol={protocol} series={CHART_SERIES[protocol.id] ?? ['hr']} />
       <section className="verdict">
@@ -135,6 +135,13 @@ function Welcome() {
         <li>Open Trends to put cold plunges, saunas, zone 2 and more to the test.</li>
       </ul>
       <p className="detail__fine">An educational model, not medical advice. Calibrated to textbook ranges for a healthy adult.</p>
+      <p className="detail__fine">
+        Anatomy from the{' '}
+        <a href="https://humanatlas.io/3d-reference-library" target="_blank" rel="noreferrer">
+          HuBMAP Human Reference Atlas
+        </a>{' '}
+        (CC BY 4.0), simplified for the web. The stomach is drawn by hand.
+      </p>
     </article>
   )
 }

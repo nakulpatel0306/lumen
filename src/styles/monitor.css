@@ -1,12 +1,14 @@
 .monitor {
-  grid-area: monitor;
+  position: absolute;
+  z-index: 4;
+  left: var(--gap);
+  right: var(--gap);
+  bottom: var(--gap);
+  height: var(--monitor-h);
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  background: var(--monitor);
-  color: #f1f0f7;
-  border-top: 1px solid #000;
-  min-height: 0;
   overflow: hidden;
+  background: rgba(4, 8, 15, 0.82);
 }
 
 .monitor__traces {
@@ -14,13 +16,17 @@
   grid-template-rows: 1.3fr 1fr 1fr;
   min-width: 0;
   min-height: 0;
-  padding: 6px 0 6px 16px;
+  padding: 6px 0 6px 18px;
+  background-image:
+    linear-gradient(rgba(127, 224, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(127, 224, 255, 0.04) 1px, transparent 1px);
+  background-size: 20px 20px;
 }
 
 .sweep {
   position: relative;
   min-height: 0;
-  border-bottom: 1px solid var(--monitor-line);
+  border-bottom: 1px solid var(--line);
 }
 
 .sweep:last-child {
@@ -31,8 +37,10 @@
   position: absolute;
   top: 3px;
   left: 0;
+  font-family: var(--font-display);
   font-size: 0.7rem;
   font-weight: 600;
+  letter-spacing: 0.04em;
   opacity: 0.85;
 }
 
@@ -48,7 +56,7 @@
   display: grid;
   grid-template-columns: repeat(6, auto);
   align-items: stretch;
-  border-left: 1px solid var(--monitor-line);
+  border-left: 1px solid var(--line);
 }
 
 .numeric {
@@ -57,21 +65,24 @@
   gap: 2px;
   min-width: 104px;
   padding: 0 16px;
-  border-right: 1px solid var(--monitor-line);
+  border-right: 1px solid var(--line);
 }
 
 .numeric__label {
+  font-family: var(--font-display);
   font-size: 0.75rem;
   font-weight: 600;
-  opacity: 0.8;
+  letter-spacing: 0.04em;
+  opacity: 0.85;
 }
 
 .numeric__value {
+  font-family: var(--font-display);
   font-size: 2.4rem;
-  font-weight: 650;
+  font-weight: 600;
   line-height: 1;
-  letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 18px currentColor;
 }
 
 .numeric__unit {
@@ -84,15 +95,18 @@
   align-content: center;
   gap: 2px;
   padding: 0 20px;
+  font-family: var(--font-display);
   font-variant-numeric: tabular-nums;
-  font-size: 1.1rem;
+  font-size: 1.15rem;
   font-weight: 600;
+  color: var(--text);
 }
 
 .monitor__speed {
+  font-family: var(--font);
   font-size: 0.75rem;
   font-weight: 500;
-  opacity: 0.7;
+  color: var(--text-3);
 }
 
 @media (max-width: 1400px) {
@@ -107,6 +121,11 @@
 
 @media (max-width: 900px) {
   .monitor {
+    position: relative;
+    grid-area: monitor;
+    inset: auto;
+    height: auto;
+    margin: 0 var(--gap);
     grid-template-columns: 1fr;
   }
   .monitor__traces {
@@ -116,11 +135,11 @@
   .monitor__numbers {
     grid-template-columns: repeat(3, 1fr);
     border-left: 0;
-    border-top: 1px solid var(--monitor-line);
+    border-top: 1px solid var(--line);
   }
   .numeric {
     padding: 10px 12px;
-    border-bottom: 1px solid var(--monitor-line);
+    border-bottom: 1px solid var(--line);
   }
   .numeric__value {
     font-size: 1.6rem;
