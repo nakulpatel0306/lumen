@@ -146,12 +146,27 @@
   }
 }
 
-.monitor__alerts {
+.alerts {
+  /* On the stage, sharing the hint's baseline beside the rail: the hint has
+     faded off long before anyone induces a condition. */
   position: absolute;
-  top: -34px;
-  left: 0;
+  bottom: calc(var(--monitor-h) + var(--gap) * 2);
+  left: calc(var(--rail-w) + var(--gap) * 2);
+  z-index: 4;
   display: flex;
   gap: 8px;
+}
+
+/* Stacked layout: the stage is its own block and the rail no longer offsets
+   it, so the chips tuck into the stage's own bottom corner. Lives here, after
+   the base rule, because a media query adds no specificity. */
+@media (max-width: 900px) {
+  .alerts {
+    bottom: var(--gap);
+    left: var(--gap);
+    right: var(--gap);
+    flex-wrap: wrap;
+  }
 }
 
 .alert {

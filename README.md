@@ -59,6 +59,8 @@ organ and vital sign respond.
   pharmacokinetics. Each opens with learning objectives, captions every step, charts the
   key variables and closes with key points. An evidence check grades popular claims
   against PubMed sources
+![The skeleton and the muscles, with the skin held on as a shell](docs/frame.png)
+
 - **Blood flow view.** Organs glow when they get more blood than at rest and grey out
   when they get less
 - **Bedside monitor.** ECG, pleth and respiration traces sweep in real time, even when
@@ -72,7 +74,7 @@ organ and vital sign respond.
 - **Patient settings.** Age, weight, resting heart rate, sex and fitness change the
   model's maximum heart rate, lactate threshold and how hard each lab hits
 
-![The maximal exercise lab in blood flow view, with objectives, a live chart and the step caption](docs/lab.png)
+![Critical sepsis running: the monitor alarming on lactate and hypotension](docs/clinical.png)
 
 ## How the Model Works
 
@@ -86,6 +88,8 @@ is, which is why the first minute in cold water is the dangerous one.
 
 The display runs on its own real-time clock, so heartbeats and breaths always look
 physiological even when the simulation is fast-forwarding a six-hour night out.
+
+![The maximal exercise lab in blood flow view, with objectives, a live chart and the step caption](docs/lab.png)
 
 ## Project Structure
 

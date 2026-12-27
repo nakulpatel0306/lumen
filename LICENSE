@@ -20,6 +20,12 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-The anatomy model in public/body.glb is derived from the HuBMAP Human
-Reference Atlas 3D Reference Object Library and is licensed separately under
-CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
+The anatomy models are licensed separately from the code.
+
+public/body-male.glb and public/body-female.glb are derived from the HuBMAP
+Human Reference Atlas 3D Reference Object Library, licensed under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/).
+
+public/frame.glb is derived from BodyParts3D, (c) The Database Center for Life
+Science, licensed under CC BY-SA 2.1 JP
+(https://creativecommons.org/licenses/by-sa/2.1/jp/).

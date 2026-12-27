@@ -31,7 +31,7 @@ export function Clinical() {
   const active = CONDITIONS.filter((c) => (illness[c.id] ?? 0) > 0).length
 
   return (
-    <div className="clinical">
+    <div className="rail-section clinical">
       {CONDITION_GROUPS.map((group) => (
         <section key={group} className="lab-group">
           <h3>{group}</h3>

@@ -3,7 +3,7 @@ import type { BrainRegionId } from './brain'
 import { BRAIN_REGIONS } from './brain'
 import type { FramePartId } from './frameParts'
 import type { OrganId } from './organs'
-import { STOMACH_AT } from './layout'
+import { STOMACH_AT } from './stomach'
 import type { BodyModel, PartName } from '../scene/useBodyModel'
 
 /** Where a structure sits in the lifted world and how much room it needs on screen. */

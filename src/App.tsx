@@ -4,7 +4,7 @@ import { useQuiz } from './state/quiz'
 import { useUi } from './state/store'
 import { DetailPanel } from './ui/DetailPanel'
 import { Header } from './ui/Header'
-import { Monitor } from './ui/Monitor'
+import { Alerts, Monitor } from './ui/Monitor'
 import { Protocols } from './ui/Protocols'
 import { Clinical } from './ui/Clinical'
 import { Quiz } from './ui/Quiz'
@@ -58,6 +58,7 @@ export default function App() {
         <Scene onPick={pick} />
         <StageOverlays />
         <ViewControls />
+        <Alerts />
         <p className="stage__hint">Drag to rotate, scroll to zoom. Click an organ, or hover a vessel to name it.</p>
       </main>
       <aside className="side panel" aria-label="Details and tutor" hidden={!sideOpen}>

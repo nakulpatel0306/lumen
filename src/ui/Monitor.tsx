@@ -142,15 +142,6 @@ export function Monitor() {
 
   return (
     <section className="monitor panel" aria-label="Vital signs monitor">
-      {r.alerts.length > 0 && (
-        <div className="monitor__alerts" role="status">
-          {r.alerts.slice(0, 3).map((a) => (
-            <span key={a.label} className={`alert alert--${a.level}`} title={a.detail}>
-              {a.label}
-            </span>
-          ))}
-        </div>
-      )}
       <div className="monitor__traces">
         <Sweep trace="ecg" color="#7ee2b4" label="II" />
         <Sweep trace="pleth" color="#8fd0ff" label="Pleth" />
@@ -187,5 +178,24 @@ export function Monitor() {
         </div>
       </div>
     </section>
+  )
+}
+
+/**
+ * The alarm chips. They live on the stage rather than in the monitor: the
+ * monitor clips its own overflow, and anything fixed inside it loses to the
+ * canvas on z-order.
+ */
+export function Alerts() {
+  const alerts = useUi((s) => s.readout.alerts)
+  if (alerts.length === 0) return null
+  return (
+    <div className="alerts" role="status">
+      {alerts.slice(0, 3).map((a) => (
+        <span key={a.label} className={`alert alert--${a.level}`} title={a.detail}>
+          {a.label}
+        </span>
+      ))}
+    </div>
   )
 }
